@@ -154,8 +154,33 @@
       .a4-viewport, .a4-scale-box { display: block !important; width: 210mm !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
       .a4-sheet { transform: none !important; box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
     }
+
+    /* Responsive preview: fit the whole PDF page in the editor without reducing its render resolution. */
+    #templatePages { display:flex; flex-direction:column; align-items:center; overflow-x:hidden !important; }
+    #templatePages .overlay-page { position:relative; margin:0 auto; background:#fff; box-shadow:0 3px 14px #0002; overflow:hidden; width:min(100%, 520px) !important; max-width:100%; height:auto; aspect-ratio:var(--pdf-page-ratio, 0.707); flex:0 0 auto; }
+    #templatePages .overlay-page canvas { display:block; width:100%; height:100%; object-fit:fill; }
+    @media (max-width: 560px) { #templatePages .overlay-page { width:100% !important; } }
+    #templatePages .overlay-page .overlay-layer { position:absolute; inset:0; pointer-events:none; }
+    .user-text-box { position:absolute; min-width:48px; min-height:28px; width:36%; height:14%; max-width:100%; max-height:100%; padding:3px 5px; border:1px solid transparent; background:transparent; color:#111; overflow:auto; pointer-events:auto; cursor:text; direction:rtl; unicode-bidi:plaintext; text-align:right; font-family:'Cairo','Tahoma','Arial',sans-serif; line-height:1.6; white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; outline:none; box-sizing:border-box; touch-action:pan-y; }
+    .user-text-box.selected { border:1px dashed #2563eb; background:rgba(255,255,255,.12); }
+    .user-text-box.dragging { cursor:grabbing; }
+    #overlayPrintRoot { display:none; }
+    @media print {
+      @page { size:A4; margin:0; }
+      body.overlay-print-mode { background:#fff !important; margin:0 !important; padding:0 !important; }
+      body.overlay-print-mode > *:not(#overlayPrintRoot) { display:none !important; }
+      body.overlay-print-mode #overlayPrintRoot { display:block !important; position:static !important; width:210mm !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+      body.overlay-print-mode #overlayPrintRoot .overlay-page { position:relative !important; width:210mm !important; max-width:210mm !important; margin:0 !important; padding:0 !important; overflow:hidden !important; box-shadow:none !important; background:#fff !important; page-break-after:always; break-after:page; }
+      body.overlay-print-mode #overlayPrintRoot .overlay-page:last-child { page-break-after:auto; break-after:auto; }
+      body.overlay-print-mode #overlayPrintRoot canvas { display:block !important; width:210mm !important; height:auto !important; }
+      body.overlay-print-mode #overlayPrintRoot .overlay-layer { position:absolute !important; inset:0 !important; pointer-events:none !important; }
+      body.overlay-print-mode #overlayPrintRoot .user-text-box { border:0 !important; background:transparent !important; box-shadow:none !important; outline:none !important; overflow:visible !important; resize:none !important; pointer-events:none !important; }
+      body.overlay-print-mode #overlayPrintRoot .user-text-box:empty { display:none !important; }
+    }
+
   </style>
   <script src="js/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body class="pb-24 min-h-screen transition-colors duration-200">
 
@@ -199,6 +224,25 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4">
+    <!-- UNIVERSAL TEMPLATE OVERLAY EDITOR -->
+    <section id="templateOverlayPanel" class="mb-5 bg-white dark:bg-slate-800 rounded-2xl border border-sky-300 dark:border-sky-700 p-4 space-y-4 shadow-sm">
+      <div><h2 class="font-extrabold text-lg text-navy dark:text-sky-300">محرر القوالب المرن</h2><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ارفع قالب PDF، ثم أضف مربع نص كبيراً يغطي معظم الورقة واكتب داخله بحرية دون تغيير تصميمها الأصلي.</p></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block text-sm font-bold">رفع قالب PDF فقط<input id="templateUpload" type="file" accept=".pdf,application/pdf" class="mt-2 block w-full text-xs" /></label>
+        <div class="flex items-end"><button id="addTextBoxBtn" type="button" disabled class="w-full py-2.5 rounded-xl bg-navy text-white font-bold disabled:opacity-40">＋ إضافة مربع نص</button></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 border-y border-slate-200 dark:border-slate-700 py-3">
+        <label class="text-xs font-bold">حجم الخط <input id="overlayFontSize" type="number" min="6" max="72" value="16" class="w-16 mr-1 px-2 py-1.5 rounded-lg border bg-transparent"></label>
+        <button id="overlayBoldBtn" type="button" class="px-3 py-1.5 border rounded-lg font-extrabold">B</button>
+        <select id="overlayAlign" class="px-2 py-1.5 border rounded-lg bg-transparent text-sm"><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option><option value="justify">ضبط</option></select>
+        <button id="overlayDeleteBtn" type="button" disabled class="px-3 py-1.5 border border-rose-300 text-rose-600 rounded-lg text-sm disabled:opacity-40">حذف المربع المحدد</button>
+        <button id="overlayPrintBtn" type="button" disabled class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-sm disabled:opacity-40">طباعة / حفظ PDF</button>
+      </div>
+      <p id="templateStatus" class="text-xs text-slate-500" role="status">ارفع ملف PDF، ثم أضف النص واكتبه واسحبه مباشرة لتحريكه. سيظهر النص وحده دون إطار بعد إلغاء التحديد.</p>
+      <div id="templatePages" class="space-y-5 overflow-x-auto bg-slate-100 dark:bg-slate-900 rounded-xl p-2 min-h-20"><div class="text-center text-xs text-slate-400 py-8">ستظهر صفحات المستند هنا</div></div>
+      <p class="text-[11px] leading-6 text-amber-700 dark:text-amber-300">عند الطباعة ستظهر صفحات ملف PDF المرفوع والنصوص المضافة فقط، دون واجهة المحرر أو أدواته.</p>
+    </section>
+
     <section id="editorView" class="space-y-4">
       <div class="grid grid-cols-3 gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
         <button data-step="1" class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm bg-navy text-white shadow-sm">
@@ -1513,5 +1557,94 @@ function fallbackBrowserPrint(letterHtml, subjectTitle) {
       syncFormFromState();
     })();
   </script>
+
+
+
+<script>
+(() => {
+ const $=id=>document.getElementById(id), upload=$('templateUpload'), pages=$('templatePages'), status=$('templateStatus');
+ const add=$('addTextBoxBtn'), del=$('overlayDeleteBtn'), print=$('overlayPrintBtn');
+ if(!upload||!pages||!add||!del||!print) return;
+ let printRoot=null;
+ let selected=null, pageCount=0, drag=null, suppressClick=false;
+ const setStatus=(t,bad=false)=>{status.textContent=t;status.className='text-xs '+(bad?'text-rose-600':'text-slate-500');};
+ function selectBox(el){pages.querySelectorAll('.user-text-box').forEach(x=>x.classList.remove('selected'));selected=el;if(el){el.classList.add('selected');$('overlayFontSize').value=parseInt(el.style.fontSize)||16;$('overlayAlign').value=el.style.textAlign||'right';$('overlayBoldBtn').classList.toggle('bg-sky-100',el.style.fontWeight==='bold');}del.disabled=!el;}
+ function enablePage(page){const layer=document.createElement('div');layer.className='overlay-layer';page.appendChild(layer);}
+ function addBox(){if(!pageCount)return;const page=pages.querySelector('.overlay-page');if(!page)return;const layer=page.querySelector('.overlay-layer');const box=document.createElement('div');box.className='user-text-box';box.contentEditable='true';box.spellcheck=false;box.textContent='';box.style.top='8%';box.style.right='8%';box.style.width='36%';box.style.height='14%';box.style.fontSize='16px';box.style.fontFamily="'Cairo','Tahoma','Arial',sans-serif";box.style.direction='rtl';box.style.unicodeBidi='plaintext';box.style.textAlign='right';layer.appendChild(box);selectBox(box);box.focus();}
+ upload.addEventListener('change',async e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  pages.innerHTML='';selectBox(null);pageCount=0;add.disabled=true;print.disabled=true;
+  if(!/\.pdf$/i.test(file.name)){setStatus('هذا المحرر يقبل ملفات PDF فقط.',true);upload.value='';return;}
+  setStatus('جارٍ فتح ملف PDF...');
+  try{
+   if(!window.pdfjsLib)throw Error('تعذر تحميل قارئ PDF؛ تحقق من الاتصال بالإنترنت.');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;pageCount=pdf.numPages;
+   for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n),vp=pg.getViewport({scale:2.5}),wrap=document.createElement('div');wrap.className='overlay-page';wrap.style.setProperty('--pdf-page-ratio',String(vp.width/vp.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);wrap.appendChild(canvas);pages.appendChild(wrap);
+    await pg.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;enablePage(wrap);
+   }
+   add.disabled=false;print.disabled=false;setStatus('تم فتح '+pageCount+' صفحة PDF. تظهر الصفحة كاملة بحجم مناسب للمعاينة مع الاحتفاظ بدقتها الأصلية للطباعة. اكتب النص واسحبه مباشرة لتحريكه.');
+  }catch(err){pages.innerHTML='';pageCount=0;setStatus(err.message||'تعذر فتح ملف PDF.',true);}
+ });
+ add.addEventListener('click',addBox);
+ del.addEventListener('click',()=>{if(selected){const el=selected;selectBox(null);el.remove();}});
+ $('overlayFontSize').addEventListener('input',e=>{if(selected)selected.style.fontSize=Math.max(6,Math.min(72,Number(e.target.value)||16))+'px';});
+ $('overlayAlign').addEventListener('change',e=>{if(selected)selected.style.textAlign=e.target.value;});
+ $('overlayBoldBtn').addEventListener('click',()=>{if(selected){selected.style.fontWeight=selected.style.fontWeight==='bold'?'normal':'bold';$('overlayBoldBtn').classList.toggle('bg-sky-100',selected.style.fontWeight==='bold');}});
+ pages.addEventListener('click',e=>{if(suppressClick){suppressClick=false;return;}const box=e.target.closest('.user-text-box');if(box)selectBox(box);else selectBox(null);});
+ pages.addEventListener('pointerdown',e=>{
+  const box=e.target.closest('.user-text-box');if(!box||e.button!==0)return;
+  selectBox(box);if(box.setPointerCapture)box.setPointerCapture(e.pointerId);drag={box,x:e.clientX,y:e.clientY,left:box.offsetLeft,top:box.offsetTop,moved:false};
+ });
+ pages.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+  drag.moved=true;const box=drag.box,parent=box.parentElement,rect=parent.getBoundingClientRect();
+  const scaleX=parent.clientWidth/(rect.width||1),scaleY=parent.clientHeight/(rect.height||1);
+  box.classList.add('dragging');box.style.left=(drag.left+dx*scaleX)+'px';box.style.top=(drag.top+dy*scaleY)+'px';box.style.right='auto';
+ });
+ const finishDrag=()=>{if(!drag)return;const moved=drag.moved;drag.box.classList.remove('dragging');drag=null;if(moved){suppressClick=true;selectBox(null);}};
+ pages.addEventListener('pointerup',finishDrag);pages.addEventListener('pointercancel',finishDrag);
+ print.addEventListener('click',()=>{
+  if(!pageCount)return;
+  selectBox(null);
+  if(printRoot)printRoot.remove();
+  printRoot=document.createElement('div');printRoot.id='overlayPrintRoot';
+  pages.querySelectorAll('.overlay-page').forEach(original=>{
+   // Canvas bitmaps are not copied by cloneNode(); draw the rendered PDF page
+   // into a fresh canvas so the original letterhead and footer print as well.
+   const originalW=original.clientWidth||parseFloat(original.style.width)||1;
+   const originalH=original.clientHeight||parseFloat(original.style.height)||1;
+   const clone=document.createElement('div');clone.className='overlay-page';
+   clone.style.width='210mm';clone.style.height=(210*originalH/originalW)+'mm';clone.style.maxWidth='210mm';
+   const sourceCanvas=original.querySelector('canvas');
+   if(sourceCanvas){
+    const canvas=document.createElement('canvas');canvas.width=sourceCanvas.width;canvas.height=sourceCanvas.height;
+    canvas.style.width='100%';canvas.style.height='100%';
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw new Error('تعذر تجهيز صورة صفحة PDF للطباعة.');
+    ctx.drawImage(sourceCanvas,0,0);clone.appendChild(canvas);
+   }
+   const layer=document.createElement('div');layer.className='overlay-layer';clone.appendChild(layer);
+   original.querySelectorAll('.user-text-box').forEach(old=>{
+    if(!(old.innerText||old.textContent||'').trim())return;
+    const box=document.createElement('div');box.className='user-text-box';box.setAttribute('dir','rtl');box.setAttribute('lang','ar');box.textContent=old.innerText||old.textContent;
+    box.style.left=(old.offsetLeft/originalW*100)+'%';box.style.top=(old.offsetTop/originalH*100)+'%';box.style.right='auto';
+    box.style.width=(old.offsetWidth/originalW*100)+'%';box.style.height=(old.offsetHeight/originalH*100)+'%';
+    box.style.fontSize=((parseFloat(old.style.fontSize)||16)*(793.7/originalW))+'px';box.style.fontFamily=old.style.fontFamily||"'Cairo','Tahoma','Arial',sans-serif";box.style.direction='rtl';box.style.unicodeBidi='plaintext';
+    box.style.fontWeight=old.style.fontWeight||'normal';box.style.textAlign=old.style.textAlign||'right';
+    box.style.lineHeight=old.style.lineHeight||'1.5';box.style.color=old.style.color||'#111';
+    box.style.whiteSpace='pre-wrap';box.style.overflowWrap='break-word';box.style.wordBreak='normal';box.style.padding=old.style.padding||'3px 5px';
+    layer.appendChild(box);
+   });
+   printRoot.appendChild(clone);
+  });
+  document.body.appendChild(printRoot);document.body.classList.add('overlay-print-mode');
+  const cleanup=()=>{document.body.classList.remove('overlay-print-mode');if(printRoot){printRoot.remove();printRoot=null;}window.removeEventListener('afterprint',cleanup);};
+  window.addEventListener('afterprint',cleanup);window.print();setTimeout(cleanup,10000);
+ });
+})();
+</script>
 </body>
 </html>
