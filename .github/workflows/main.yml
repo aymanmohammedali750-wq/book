@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "17"
 
       - name: Prepare web folder
         run: |
@@ -30,33 +30,30 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "محرر الكتب" "com.example.bookapp" --web-dir=www
           npx cap add android
 
-name: Apply app icon
-run: |
+      - name: Apply app icon
+        run: |
+          if [ ! -f "icon.png" ]; then
+            echo "icon.png not found!"
+            exit 1
+          fi
+          for dir in android/app/src/main/res/mipmap-*; do
+            [ -d "$dir" ] || continue
+            cp -f icon.png "$dir/ic_launcher.png"
+            cp -f icon.png "$dir/ic_launcher_round.png"
+            cp -f icon.png "$dir/ic_launcher_foreground.png"
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
-if [ ! -f "icon.png" ]; then
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-echo "icon.png not found!"
-
-exit 1
-
-fi
-
-for dir in android/app/src/main/res/mipmap-*; do
-
-[ -d "$dir" ] || continue
-
-cp -f icon.png "$dir/ic_launcher.png"
-
-cp -f icon.png "$dir/ic_launcher_round.png"
-
-cp -f icon.png "$dir/ic_launcher_foreground.png"
-
-done
-
-rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
-rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
