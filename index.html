@@ -1255,8 +1255,14 @@
 
         const dividerCss = state.headerDivider !== false ? 'border-bottom:1.5px solid #1e293b;padding-bottom:8px;' : 'padding-bottom:4px;';
         const pos = state.logoPosition || 'left';
-        const cols = pos === 'right' ? [logoImg, arBlock, enBlock] : pos === 'center' ? [arBlock, logoImg, enBlock] : [arBlock, enBlock, logoImg];
-        const headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:20%;text-align:center;vertical-align:middle;">${cols[0]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[1]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[2]}</td></tr></table>`;
+        let headerTableHtml = '';
+        if (pos === 'center') {
+          const topLogoRow = logoImg ? `<div style="text-align:center;margin-bottom:6px;">${logoImg}</div>` : '';
+          headerTableHtml = `<div style="${dividerCss}margin-bottom:10px;">${topLogoRow}<table style="width:100%;border-collapse:collapse;"><tr><td style="width:50%;text-align:center;vertical-align:middle;">${arBlock}</td><td style="width:50%;text-align:center;vertical-align:middle;">${enBlock}</td></tr></table></div>`;
+        } else {
+          const cols = pos === 'right' ? [logoImg, arBlock, enBlock] : [arBlock, enBlock, logoImg];
+          headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:20%;text-align:center;vertical-align:middle;">${cols[0]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[1]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[2]}</td></tr></table>`;
+        }
 
         const flags = [state.confidentiality, state.urgency].filter(Boolean);
         const flagHtml = flags.length ? `<div style="text-align:center;font-weight:bold;color:#991b1b;font-size:13px;margin-bottom:6px;">( ${flags.join(' - ')} )</div>` : '';
@@ -1287,12 +1293,17 @@
         const hasFooter = (state.footer && state.footer.trim()) || socialParts.length > 0 || descHtml;
         const footerHtml = hasFooter ? `<div style="${state.dottedFooter ? 'border-top:2px dotted #334155;' : 'border-top:1px solid #cbd5e1;'}padding-top:8px;margin-top:16px;text-align:center;font-size:10.5px;color:#1e293b;line-height:1.6;">${state.footer ? `<div style="margin-bottom:4px;">${formatDigits(state.footer).replace(/\n/g, ' | ')}</div>` : ''}${descHtml}${socialParts.length ? `<div style="font-family:Arial, sans-serif;font-size:11px;color:#1e3a5f;font-weight:bold;">${socialParts.join('')}</div>` : ''}</div>` : '';
 
+        const recipientText = formatDigits(state.recipient || '').replace(/\n/g, '<br/>');
+        const subjectText = formatDigits(state.subject || '');
+        const recipientSubjectBlock = pos === 'center'
+          ? `<table style="width:100%;margin:10px 0 18px 0;border-collapse:collapse;"><tr><td style="width:50%;text-align:center;vertical-align:top;font-size:${size + 1}px;font-weight:bold;">إلى / ${recipientText}</td><td style="width:50%;text-align:center;vertical-align:top;font-size:${size + 1}px;font-weight:bold;"><span style="text-decoration:underline;">الموضوع / ${subjectText}</span></td></tr></table>`
+          : `<div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin-bottom:10px;">إلى / ${recipientText}</div><div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin:10px 0 18px 0;"><span style="text-decoration:underline;">الموضوع / ${subjectText}</span></div>`;
+
         return `
           <div style="font-family:${font};color:#000;direction:rtl;text-align:right;flex:1;">
             ${flagHtml}${headerTableHtml}${centerIntroHtml}
             <table style="width:100%;margin-bottom:16px;font-size:13px;border-collapse:collapse;"><tr><td style="text-align:right;vertical-align:top;line-height:1.7;"><div><strong>العدد:</strong> ${num}</div><div><strong>التاريخ:</strong> ${dt}</div>${fileCodeHtml}</td>${refDateHtml}</tr></table>
-            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin-bottom:10px;">إلى / ${formatDigits(state.recipient || '').replace(/\n/g, '<br/>')}</div>
-            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin:10px 0 18px 0;"><span style="text-decoration:underline;">الموضوع / ${formatDigits(state.subject || '')}</span></div>
+            ${recipientSubjectBlock}
             <div style="font-family:${font};font-size:${size}px;line-height:${lh};text-align:${align};margin-bottom:16px;">${formatDigits(state.bodyHtml || '')}</div>
             ${tablesHtml}
             <div style="text-align:center;font-size:${size}px;margin-top:24px;font-weight:bold;">${state.closing || ''}</div>
