@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محرر الكتب الرسمي</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo (UI) & Amiri (Decorated Header) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#1e3a5f',
+              hover: '#152a45',
+              light: '#edf2f7',
+              dark: '#0f2137'
+            },
+            gold: '#b8860b'
+          },
+          fontFamily: {
+            ui: ['Cairo', 'Arial', 'sans-serif'],
+            arial: ['Arial', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-hover: #152a45;
+      --bg-page: #f4f6f9;
+      --surface: #ffffff;
+      --text-main: #1e293b;
+      --border-color: #e2e8f0;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --surface: #1e293b;
+      --text-main: #f1f5f9;
+      --border-color: #334155;
+    }
+
+    body {
+      font-family: 'Cairo', Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #bodyEditor {
+      font-family: Arial, sans-serif;
+      min-height: 180px;
+      outline: none;
+      line-height: 1.8;
+    }
+    #bodyEditor:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    /* Responsive A4 Viewport */
+    .a4-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px 0 28px 0;
+    }
+    .a4-scale-box {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      transition: height 0.15s ease;
+    }
+
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #000000;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      box-sizing: border-box;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: top center;
+      flex-shrink: 0;
+    }
+
+    .a4-sheet.has-frame {
+      padding: 7mm !important;
+    }
+    .a4-inner-box {
+      width: 100%;
+      min-height: calc(297mm - 14mm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+    .a4-sheet.has-frame .a4-inner-box {
+      border: 2px solid #1e293b;
+      outline: 1px solid #1e293b;
+      outline-offset: -4px;
+      position: relative;
+    }
+    .a4-sheet.has-frame .a4-inner-box::before,
+    .a4-sheet.has-frame .a4-inner-box::after {
+      content: '';
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 50%;
+    }
+    .a4-sheet.has-frame .a4-inner-box::before { top: 7px; right: 7px; }
+    .a4-sheet.has-frame .a4-inner-box::after { top: 7px; left: 7px; }
+
+    .fit-one-page-mode {
+      max-height: 297mm !important;
+      overflow: hidden !important;
+    }
+
+    /* Toast */
+    #toast {
+      transition: all 0.3s ease;
+      transform: translateY(100px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Backup Print CSS */
+    @media print {
+      @page { size: A4; margin: 0; }
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      header, #bottomNav, #editorView, #libraryView, #previewToolbar, #tableModal, #toast { display: none !important; }
+      #previewView { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .a4-viewport, .a4-scale-box { display: block !important; width: 210mm !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+      .a4-sheet { transform: none !important; box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
+    }
+  </style>
+</head>
+<body class="pb-24 min-h-screen transition-colors duration-200">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 shadow-sm">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Inline SVG Brand Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="M16 13l-4 4-2-2"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">محرر الكتب الرسمي</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">إعداد وتنسيق المراسلات الرسمية</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="darkModeBtn" title="الوضع الليلي" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+          <svg id="darkModeIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="newLetterBtn" title="كتاب جديد" class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+
+        <button id="exportWordTopBtn" title="تصدير Word (.doc)" class="h-9 px-2.5 sm:px-3.5 rounded-full border border-navy text-navy dark:text-sky-300 dark:border-sky-400 hover:bg-navy-light dark:hover:bg-slate-800 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+          <span>Word</span>
+        </button>
+
+        <button id="printPdfTopBtn" title="طباعة / PDF" class="h-9 px-3 sm:px-4 rounded-full bg-navy hover:bg-navy-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+          <span>طباعة / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4">
+
+    <!-- ==================== TAB 1: EDITOR ==================== -->
+    <section id="editorView" class="space-y-4">
+
+      <!-- 3-Step Horizontal Navigation -->
+      <div class="grid grid-cols-3 gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+        <button data-step="1" class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm bg-navy text-white shadow-sm">
+          <span class="step-num w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs mb-1">1</span>
+          <span>بيانات الكتاب</span>
+        </button>
+        <button data-step="2" class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+          <span class="step-num w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs mb-1">2</span>
+          <span>النص والتوقيع</span>
+        </button>
+        <button data-step="3" class="step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
+          <span class="step-num w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs mb-1">3</span>
+          <span>التنسيق والطباعة</span>
+        </button>
+      </div>
+
+      <!-- ==================== STEP 1: LETTER DETAILS ==================== -->
+      <div id="step1Panel" class="step-panel space-y-4">
+
+        <!-- 1. الترويسة العربية -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="font-bold text-base text-navy dark:text-sky-300">الترويسة العربية</h2>
+            <span class="text-[11px] font-bold text-slate-400">لون مستقل (أسود/أحمر) لكل سطر</span>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="arLine1" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الأول</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="arLine1Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="arLine1Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="arLine1" rows="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center font-bold focus:outline-none focus:ring-2 focus:ring-navy resize-y">جمهورية العراق</textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="arLine2" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الثاني</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="arLine2Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="arLine2Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="arLine2" rows="1" placeholder="الاتحاد العام للتعاون" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="arLine3" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الثالث</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="arLine3Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="arLine3Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="arLine3" rows="1" placeholder="الاتحاد التعاوني في محافظة بغداد" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="arLine4" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الرابع</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="arLine4Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="arLine4Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="arLine4" rows="1" placeholder="الجمعية العراقية الطبية التعاونية" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="arLine5" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الخامس</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="arLine5Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="arLine5Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="arLine5" rows="1" placeholder="مكتب الشؤون الإدارية والقانونية" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <!-- Decorated Title -->
+          <div class="pt-1 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-sm font-bold text-slate-700 dark:text-slate-200">خط مزخرف مع الحركات (لجمهورية العراق)</span>
+              <input id="decoratedTitleToggle" type="checkbox" class="w-5 h-5 accent-navy rounded" checked />
+            </label>
+            <div id="decoratedPreviewBox" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center text-2xl font-bold" style="font-family: 'Amiri', serif; color: #111827;">
+              جُمْهُورِيَّةُ الْعِرَاقِ
+            </div>
+          </div>
+
+          <!-- Automatic Kashida -->
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-700 space-y-2.5">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <div>
+                <span class="text-xs sm:text-sm font-bold text-navy dark:text-sky-300 block">كُشيدة أوتوماتيكية (تطويل الحروف) للترويسة</span>
+                <span class="text-[11px] text-slate-400">تُطبّق على الترويسة العربية فقط دون التأثير على السطر الإنجليزي</span>
+              </div>
+              <input id="kashidaToggle" type="checkbox" class="w-5 h-5 accent-navy rounded shrink-0" />
+            </label>
+            <div id="kashidaLevelWrap" class="hidden bg-slate-50 dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">مستوى الكُشيدة (التطويل)</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-klevel="1" class="kashida-level-btn py-1.5 rounded-lg text-xs font-bold transition">خفيف</button>
+                <button type="button" data-klevel="2" class="kashida-level-btn py-1.5 rounded-lg text-xs font-bold transition">متوسط</button>
+                <button type="button" data-klevel="3" class="kashida-level-btn py-1.5 rounded-lg text-xs font-bold transition">قوي</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. English header -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-400">سطر واحد بدون تكسّر</span>
+            <h2 class="font-bold text-base text-navy dark:text-sky-300" dir="ltr">English header</h2>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="enLine1" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الأول</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="enLine1Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="enLine1Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="enLine1" dir="ltr" rows="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center font-bold focus:outline-none focus:ring-2 focus:ring-navy resize-y">Republic of Iraq</textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="enLine2" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الثاني</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="enLine2Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="enLine2Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="enLine2" dir="ltr" rows="1" placeholder="IRAQI MEDICAL COOPERATIVE SOCIETY" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="enLine3" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الثالث</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="enLine3Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="enLine3Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="enLine3" dir="ltr" rows="1" placeholder="Department name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="enLine4" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الرابع</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="enLine4Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="enLine4Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="enLine4" dir="ltr" rows="1" placeholder="Section name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="enLine5" class="text-sm font-bold text-slate-700 dark:text-slate-200">السطر الخامس (Line 5)</label>
+              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <button type="button" data-line-color-key="enLine5Color" data-val="#111827" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أسود</button>
+                <button type="button" data-line-color-key="enLine5Color" data-val="#b91c1c" class="line-color-btn px-2 py-0.5 rounded text-[11px] font-bold transition">أحمر</button>
+              </div>
+            </div>
+            <textarea id="enLine5" dir="ltr" rows="1" placeholder="Administrative Office" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-center text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+        </div>
+
+        <!-- 3. Save Header Defaults & Logo Upload/Size/Position/Divider -->
+        <button id="saveHeaderDefaultsBtn" type="button" class="w-full py-3 rounded-2xl bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 border border-navy/20 dark:border-sky-400/30 font-bold text-sm hover:opacity-90 transition shadow-sm">
+          حفظ الترويسة والشعار للكتب الجديدة
+        </button>
+
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="logoPreviewThumb" class="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0 text-slate-400">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-800 dark:text-white">شعار الجهة (اللوجو) <span class="text-xs font-normal text-slate-400">اختياري</span></div>
+                <p class="text-[11px] text-slate-400">بدون شعار افتراضي لمنع أي اختلاف</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input id="logoFileInput" type="file" accept="image/*" class="hidden" />
+              <button id="uploadLogoBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                رفع الشعار
+              </button>
+              <button id="removeLogoBtn" type="button" class="hidden px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 text-xs font-bold transition">
+                حذف
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-700">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="logoSizeSlider" class="text-xs font-bold text-slate-600 dark:text-slate-300">حجم الشعار</label>
+                <span id="logoSizeValue" class="text-xs font-mono font-bold text-navy dark:text-sky-300">90px</span>
+              </div>
+              <input id="logoSizeSlider" type="range" min="50" max="170" step="5" value="90" class="w-full accent-navy" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                <span>50px</span><span>متوسط</span><span>170px</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">موقع الشعار</label>
+              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <button type="button" data-logopos="right" class="logopos-btn py-1.5 rounded-lg text-[11px] font-bold transition">أعلى اليمين</button>
+                <button type="button" data-logopos="center" class="logopos-btn py-1.5 rounded-lg text-[11px] font-bold transition">الوسط</button>
+                <button type="button" data-logopos="left" class="logopos-btn py-1.5 rounded-lg text-[11px] font-bold transition">أعلى اليسار</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional divider line under header/logo -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">خط فاصل أسفل الترويسة واللوغو (اختياري)</span>
+              <input id="headerDividerToggle" type="checkbox" class="w-4 h-4 accent-navy rounded" checked />
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Centered Intro / Legal Text -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <label for="centerIntroText" class="text-sm font-bold text-navy dark:text-sky-300">نص تعريفي / قانوني في الوسط (فوق العدد والتاريخ)</label>
+            <span class="text-xs text-slate-400">اختياري</span>
+          </div>
+          <textarea id="centerIntroText" rows="2" placeholder="مثال: تأسست بموجب أحكام قانون التعاون المرقم 15 لسنة 1992 المعدل..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm text-center focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+        </div>
+
+        <!-- 5. Letter Core Data -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-4 shadow-sm">
+          <h2 class="font-bold text-base text-navy dark:text-sky-300">بيانات الكتاب</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="letterNumber" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">رقم الكتاب / العدد</label>
+              <input id="letterNumber" type="text" placeholder="مثال: ٣٦٧٩" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+            </div>
+            <div>
+              <label for="letterDate" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">تاريخ الكتاب</label>
+              <input id="letterDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+            </div>
+          </div>
+
+          <!-- Optional English Ref. no & Date -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">إظهار الحقول الإنجليزية (Ref. no: / Date:) يسار الورقة</span>
+              <input id="showRefDateToggle" type="checkbox" class="w-4 h-4 accent-navy rounded" />
+            </label>
+            <div id="enRefDateFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="enRefNo" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" dir="ltr">Ref. no:</label>
+                <input id="enRefNo" type="text" dir="ltr" placeholder="e.g. 3679" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+              </div>
+              <div>
+                <label for="enDateInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1" dir="ltr">Date:</label>
+                <input id="enDateInput" type="text" dir="ltr" placeholder="e.g. 2026/12/22" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="recipient" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">الجهة الموجّه إليها الكتاب</label>
+            <textarea id="recipient" rows="2" placeholder="مثال: دائرة العيادات الطبية الشعبية" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <div>
+            <label for="subject" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">الموضوع</label>
+            <input id="subject" type="text" placeholder="اكتب موضوع الكتاب هنا" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+            <button type="button" id="toggleExtraOptions" class="w-full flex items-center justify-between py-1.5 text-sm font-bold text-slate-700 dark:text-slate-200">
+              <span>خيارات إضافية <span class="text-xs font-normal text-slate-400">(الأرشفة والسرية)</span></span>
+              <span id="extraOptionsIcon" class="text-navy dark:text-sky-300 font-bold text-lg">+</span>
+            </button>
+            <div id="extraOptionsBody" class="hidden pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="confidentiality" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">درجة السرية</label>
+                <select id="confidentiality" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy">
+                  <option value="">عادي</option>
+                  <option value="سري">سري</option>
+                  <option value="سري للغاية">سري للغاية</option>
+                </select>
+              </div>
+              <div>
+                <label for="urgency" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">الأهمية / العجلة</label>
+                <select id="urgency" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy">
+                  <option value="">عادي</option>
+                  <option value="عاجل">عاجل</option>
+                  <option value="فوري">فوري</option>
+                </select>
+              </div>
+              <div>
+                <label for="fileCode" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">رقم الإضبارة</label>
+                <input id="fileCode" type="text" placeholder="مثال: ض / 14" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Draft Status -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between gap-3 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-gold"></span>
+            <span id="statusText" class="text-sm font-bold text-slate-700 dark:text-slate-200">مسودة قيد العمل</span>
+          </div>
+          <button id="toggleCompleteBtn" type="button" class="px-3.5 py-2 rounded-xl bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs sm:text-sm font-bold hover:opacity-90 transition">
+            تمييز كمكتمل
+          </button>
+        </div>
+
+        <div class="flex justify-start">
+          <button data-goto-step="2" type="button" class="px-6 py-3 rounded-full bg-navy hover:bg-navy-hover text-white font-bold text-sm flex items-center gap-2 shadow-sm transition">
+            <span>التالي: النص والتوقيع</span>
+            <span>←</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 2: BODY & SIGNATURE ==================== -->
+      <div id="step2Panel" class="step-panel hidden space-y-4">
+
+        <!-- 1. Body Editor -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="font-bold text-base text-navy dark:text-sky-300">نص الكتاب</h2>
+            <span id="charCounter" class="text-xs text-slate-400 font-mono">0 / 60000</span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-insert="تحية طيبة وبعد، " class="quick-insert px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition">تحية طيبة</button>
+            <button type="button" data-insert="إشارة إلى كتابكم ذي العدد (     ) في (     /     / 2026)، " class="quick-insert px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition">إشارة إلى كتاب</button>
+            <button type="button" id="saveTemplateBtn" class="px-3 py-1.5 rounded-full border border-gold/50 text-gold hover:bg-gold/10 text-xs font-bold flex items-center gap-1.5 transition">
+              <span>حفظ كقالب</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-2 bg-slate-100 dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="fontIncreaseBtn" title="تكبير النص" class="h-9 px-3 rounded-lg bg-navy hover:bg-navy-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1 transition">
+                <span>A+</span><span class="hidden sm:inline text-xs font-normal">تكبير</span>
+              </button>
+              <button type="button" id="fontDecreaseBtn" title="تصغير النص" class="h-9 px-3 rounded-lg bg-navy hover:bg-navy-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1 transition">
+                <span>A-</span><span class="hidden sm:inline text-xs font-normal">تصغير</span>
+              </button>
+              <button type="button" id="boldBtn" title="عريض (Bold)" class="h-9 px-3.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-extrabold flex items-center gap-1 transition">
+                <span>B</span><span class="hidden sm:inline text-xs font-bold">عريض</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span id="currentFontBadge" class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-arial font-bold">Arial</span>
+              <span id="currentFontSizeBadge" class="font-mono font-bold text-navy dark:text-sky-300">16px</span>
+            </div>
+          </div>
+
+          <div
+            id="bodyEditor"
+            contenteditable="true"
+            dir="rtl"
+            data-placeholder="اكتب نص الكتاب الرسمي هنا..."
+            class="w-full p-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-navy"
+            style="font-family: Arial, sans-serif; font-size: 16px;"
+          ></div>
+
+          <div class="pt-1">
+            <label for="closingPhrase" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">عبارة الختام</label>
+            <input id="closingPhrase" type="text" value="مع التقدير والاحترام." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+        </div>
+
+        <!-- 2. Dynamic Tables -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 dark:text-white">جداول داخل الكتاب</h3>
+            <span id="tableCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300">0</span>
+          </div>
+          <button id="openTableModalBtn" type="button" class="w-full py-2.5 rounded-xl border border-dashed border-navy/50 dark:border-sky-400/50 bg-navy-light/60 dark:bg-slate-700/50 text-navy dark:text-sky-300 font-bold text-sm hover:bg-navy-light dark:hover:bg-slate-700 transition">
+            + إضافة جدول
+          </button>
+          <div id="tablesList" class="space-y-2 text-center text-xs text-slate-400 py-2">لا توجد جداول في هذا الكتاب بعد.</div>
+        </div>
+
+        <!-- 3. Manager Signature -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-navy dark:text-sky-300">المدير والتوقيع</h2>
+            <span class="text-[11px] font-bold text-slate-400">يظهر أسفل اليسار</span>
+          </div>
+          <div>
+            <label for="managerName" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">اسم المدير</label>
+            <input id="managerName" type="text" value="ايمن محمد علي" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label for="managerTitle" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">الصفة الوظيفية</label>
+            <input id="managerTitle" type="text" value="07735937212" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+        </div>
+
+        <!-- 4. Attachments -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-800 dark:text-white">المرفقات <span class="text-xs font-normal text-slate-400">اختياري (تظهر أسفل اليمين)</span></h2>
+            <button id="addAttachmentBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs font-bold hover:opacity-90 transition">+ إضافة</button>
+          </div>
+          <div id="attachmentsContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- 5. CC List -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="font-bold text-slate-800 dark:text-white">نسخة منه إلى <span class="text-xs font-normal text-slate-400">اختياري</span></h2>
+            <div class="flex items-center gap-2">
+              <button id="clearCcBtn" type="button" class="px-3 py-1 rounded-full border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">مسح الكل</button>
+              <button id="addCcBtn" type="button" class="px-3 py-1 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs font-bold hover:opacity-90">+ إضافة</button>
+            </div>
+          </div>
+          <div id="ccListContainer" class="space-y-2"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" data-cc="الإضبارة العامة." class="cc-quick px-3 py-1.5 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs font-bold hover:opacity-90">+ الإضبارة العامة</button>
+            <button type="button" data-cc="شعبة الموارد البشرية / للحفظ." class="cc-quick px-3 py-1.5 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs font-bold hover:opacity-90">+ شعبة الموارد البشرية</button>
+            <button type="button" data-cc="الحسابات / للتفضل بالاطلاع." class="cc-quick px-3 py-1.5 rounded-full bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 text-xs font-bold hover:opacity-90">+ الحسابات</button>
+          </div>
+        </div>
+
+        <!-- 6. Dotted Footer, Description Line & Real SVG Social Icons -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="font-bold text-base text-navy dark:text-sky-300">تذييل الصفحة وروابط التواصل</h2>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300">
+              <span>خط منقّط فاصل</span>
+              <input id="dottedFooterToggle" type="checkbox" class="w-4 h-4 accent-navy rounded" checked />
+            </label>
+          </div>
+
+          <div>
+            <label for="footerInfo" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">العنوان / الوصف القانوني أسفل الصفحة</label>
+            <textarea id="footerInfo" rows="2" placeholder="العراق - بغداد - الكرادة - محلة 929" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-y"></textarea>
+          </div>
+
+          <!-- Toggleable Description Line right above social icons -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">إظهار سطر وصف فوق روابط التواصل</span>
+              <input id="showFooterDescToggle" type="checkbox" class="w-4 h-4 accent-navy rounded" checked />
+            </label>
+            <input id="footerDescLine" type="text" placeholder="مثال: للتواصل والاستفسار الرسمي عبر القنوات المعتمدة" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center gap-2">
+              <input id="showPhoneToggle" type="checkbox" class="w-4 h-4 accent-navy rounded shrink-0" checked />
+              <span class="w-7 text-center text-navy dark:text-sky-300 shrink-0 flex justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>
+              </span>
+              <input id="socialPhone" type="text" dir="ltr" placeholder="+9647817284869" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="showEmailToggle" type="checkbox" class="w-4 h-4 accent-navy rounded shrink-0" checked />
+              <span class="w-7 text-center shrink-0 flex justify-center" title="Gmail">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22 6.5v11c0 1.1-.9 2-2 2h-2V9.8l-6 4.5-6-4.5v9.7H4c-1.1 0-2-.9-2-2v-11c0-.6.3-1.2.8-1.6L4 4l8 6 8-6 1.2.9c.5.4.8 1 .8 1.6z"/>
+                  <path fill="#34A853" d="M2 6.5v11c0 1.1.9 2 2 2h2V9.8L2 6.8z"/>
+                  <path fill="#FBBC05" d="M22 6.5v11c0 1.1-.9 2-2 2h-2V9.8l4-3z"/>
+                  <path fill="#EA4335" d="M20 4c-.7 0-1.3.2-1.8.6L12 9.2 5.8 4.6C5.3 4.2 4.7 4 4 4c-1.1 0-2 .9-2 2v.3l10 7.5 10-7.5V6c0-1.1-.9-2-2-2z"/>
+                </svg>
+              </span>
+              <input id="socialEmail" type="text" dir="ltr" placeholder="imcs.iraq@gmail.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="showFacebookToggle" type="checkbox" class="w-4 h-4 accent-navy rounded shrink-0" checked />
+              <span class="w-7 text-center text-blue-600 shrink-0 flex justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.88h-2.34v7A10 10 0 0 0 22 12z"/></svg>
+              </span>
+              <input id="socialFacebook" type="text" dir="ltr" placeholder="IMCS Iraq" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button data-goto-step="1" type="button" class="px-5 py-3 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <span>→</span><span>السابق</span>
+          </button>
+          <button data-goto-step="3" type="button" class="px-6 py-3 rounded-full bg-navy hover:bg-navy-hover text-white font-bold text-sm flex items-center gap-2 shadow-sm transition">
+            <span>التالي: التنسيق والطباعة</span><span>←</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: FORMATTING & PRINT ==================== -->
+      <div id="step3Panel" class="step-panel hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-navy dark:text-sky-300">خط الكتاب وتباعده</h2>
+            <span class="text-xs text-slate-400">مظهر رسمي أنيق</span>
+          </div>
+          <div>
+            <label for="fontFamilySelect" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">نوع الخط</label>
+            <select id="fontFamilySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy font-bold">
+              <option value="Arial, sans-serif" selected>Arial (افتراضي)</option>
+              <option value="Tahoma, sans-serif">Tahoma</option>
+              <option value="'Cairo', sans-serif">Cairo</option>
+              <option value="'Amiri', 'Traditional Arabic', serif">النسخ العربي (Amiri)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">حجم الخط</label>
+            <div class="grid grid-cols-4 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <button type="button" data-fontsize="14" class="size-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">صغير</button>
+              <button type="button" data-fontsize="16" class="size-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">عادي</button>
+              <button type="button" data-fontsize="18" class="size-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">كبير</button>
+              <button type="button" data-fontsize="20" class="size-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">كبير جداً</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">تباعد الأسطر</label>
+            <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <button type="button" data-linespacing="1.4" class="spacing-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">متقارب</button>
+              <button type="button" data-linespacing="1.8" class="spacing-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">مريح</button>
+              <button type="button" data-linespacing="2.2" class="spacing-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">واسع</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="alignmentSelect" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">محاذاة النص</label>
+              <select id="alignmentSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy font-bold">
+                <option value="justify" selected>ضبط من الجانبين</option>
+                <option value="right">يمين</option>
+                <option value="center">وسط</option>
+              </select>
+            </div>
+            <div>
+              <label for="numeralStyleSelect" class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">الأرقام والتاريخ</label>
+              <select id="numeralStyleSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy font-bold">
+                <option value="arab" selected>١٢٣ · أرقام عربية هندية</option>
+                <option value="latn">123 · أرقام إنجليزية</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 space-y-4 shadow-sm">
+          <h2 class="font-bold text-base text-navy dark:text-sky-300">إعدادات الصفحة والإطار</h2>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">الهوامش</label>
+            <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <button type="button" data-margin="22" class="margin-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">واسعة</button>
+              <button type="button" data-margin="15" class="margin-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">قياسية</button>
+              <button type="button" data-margin="10" class="margin-preset py-2 rounded-lg text-xs sm:text-sm font-bold transition">ضيقة</button>
+            </div>
+          </div>
+          <label class="flex items-center justify-between cursor-pointer py-1">
+            <span class="text-sm font-bold text-slate-700 dark:text-slate-200">إطار الصفحة الرسمي المزدوج</span>
+            <input type="checkbox" id="pageFrameToggle" class="w-5 h-5 accent-navy rounded" checked />
+          </label>
+          <button id="fitOnePageBtn" type="button" class="w-full py-2.5 rounded-xl bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 font-bold text-sm hover:opacity-90 transition">
+            احتواء في صفحة واحدة
+          </button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button id="exportWordStepBtn" type="button" class="w-full py-3 rounded-full border-2 border-navy text-navy dark:text-sky-300 dark:border-sky-400 font-bold text-sm flex items-center justify-center gap-2 hover:bg-navy-light dark:hover:bg-slate-700 transition">
+              <span>تصدير Word (.doc)</span>
+            </button>
+            <button id="printPdfStepBtn" type="button" class="w-full py-3 rounded-full bg-navy hover:bg-navy-hover text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+              <span>طباعة / PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button data-goto-step="2" type="button" class="px-5 py-3 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <span>→</span><span>السابق</span>
+          </button>
+          <button id="goToPreviewBtn" type="button" class="px-6 py-3 rounded-full bg-gold hover:opacity-90 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition">
+            <span>فتح المعاينة</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PREVIEW ==================== -->
+    <section id="previewView" class="hidden space-y-3">
+      <div id="previewToolbar" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between flex-wrap gap-2 shadow-sm">
+        <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">معاينة ورقة A4 كاملة</span>
+        <div class="flex items-center gap-2">
+          <button id="exportWordPreviewBtn" type="button" class="px-3.5 py-2 rounded-full border border-navy text-navy dark:text-sky-300 dark:border-sky-400 text-xs font-bold flex items-center gap-1.5 hover:bg-navy-light dark:hover:bg-slate-700 transition">
+            <span>Word</span>
+          </button>
+          <button id="printPdfPreviewBtn" type="button" class="px-4 py-2 rounded-full bg-navy hover:bg-navy-hover text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <span>طباعة / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="a4Viewport" class="a4-viewport">
+        <div id="a4ScaleBox" class="a4-scale-box">
+          <article id="a4Sheet" class="a4-sheet has-frame" dir="rtl">
+            <div id="a4InnerBox" class="a4-inner-box" style="padding: 15mm;"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LIBRARY ==================== -->
+    <section id="libraryView" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 flex items-center justify-between flex-wrap gap-3 shadow-sm">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">مكتبتي</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">المسودات والقوالب المحفوظة على جهازك (localStorage)</p>
+        </div>
+        <button id="saveCurrentDraftBtn" type="button" class="px-4 py-2.5 rounded-full bg-navy hover:bg-navy-hover text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition">
+          <span>حفظ المسودة الحالية</span>
+        </button>
+      </div>
+      <div id="libraryList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV (3 ITEMS ONLY - NO TELEGRAM) -->
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 h-16 px-2">
+      <button data-tab="editor" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-navy dark:text-sky-300 bg-navy-light dark:bg-slate-800 font-bold text-xs transition">
+        <span>محرري</span>
+      </button>
+      <button data-tab="preview" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-slate-500 dark:text-slate-400 hover:text-navy dark:hover:text-white font-bold text-xs transition">
+        <span>المعاينة</span>
+      </button>
+      <button data-tab="library" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-slate-500 dark:text-slate-400 hover:text-navy dark:hover:text-white font-bold text-xs transition">
+        <span>مكتبتي</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- TABLE MODAL -->
+  <div id="tableModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-slate-900 dark:text-white">إضافة جدول جديد داخل الكتاب</h3>
+        <button id="closeTableModal" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-lg font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">عدد الأعمدة</label>
+          <input id="newTableCols" type="number" min="1" max="6" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">عدد الصفوف (مع العنوان)</label>
+          <input id="newTableRows" type="number" min="2" max="10" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelTableBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold">إلغاء</button>
+        <button id="createTableBtn" type="button" class="px-5 py-2 rounded-xl bg-navy hover:bg-navy-hover text-white text-sm font-bold">إنشاء الجدول</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-gold"></span>
+    <span id="toastText">تم الحفظ بنجاح</span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      const STORAGE_LIBRARY_KEY = 'official_letter_editor_library_v5';
+      const STORAGE_DRAFT_KEY = 'official_letter_editor_draft_v5';
+      const STORAGE_HEADER_KEY = 'official_letter_editor_header_defaults_v5';
+
+      function getTodayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getSavedHeaderDefaults() {
+        try { const raw = localStorage.getItem(STORAGE_HEADER_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+      }
+
+      function createFreshState() {
+        const h = getSavedHeaderDefaults();
+        return {
+          arLine1: h ? h.arLine1 : 'جمهورية العراق',
+          arLine2: h ? h.arLine2 : 'الاتحاد العام للتعاون',
+          arLine3: h ? h.arLine3 : 'الاتحاد التعاوني في محافظة بغداد',
+          arLine4: h ? h.arLine4 : 'الجمعية العراقية الطبية التعاونية',
+          arLine5: h ? (h.arLine5 || '') : '',
+          arLine1Color: h ? (h.arLine1Color || '#111827') : '#111827',
+          arLine2Color: h ? (h.arLine2Color || '#111827') : '#111827',
+          arLine3Color: h ? (h.arLine3Color || '#111827') : '#111827',
+          arLine4Color: h ? (h.arLine4Color || '#b91c1c') : '#b91c1c',
+          arLine5Color: h ? (h.arLine5Color || '#111827') : '#111827',
+          decoratedTitle: h ? !!h.decoratedTitle : false,
+          kashidaEnabled: h ? !!h.kashidaEnabled : true,
+          kashidaLevel: h ? (Number(h.kashidaLevel) || 2) : 2,
+          enLine1: h ? h.enLine1 : 'Republic of Iraq',
+          enLine2: h ? h.enLine2 : 'IRAQI MEDICAL COOPERATIVE SOCIETY',
+          enLine3: h ? h.enLine3 : '',
+          enLine4: h ? h.enLine4 : '',
+          enLine5: h ? (h.enLine5 || '') : '',
+          enLine1Color: h ? (h.enLine1Color || '#111827') : '#111827',
+          enLine2Color: h ? (h.enLine2Color || '#b91c1c') : '#b91c1c',
+          enLine3Color: h ? (h.enLine3Color || '#111827') : '#111827',
+          enLine4Color: h ? (h.enLine4Color || '#b91c1c') : '#b91c1c',
+          enLine5Color: h ? (h.enLine5Color || '#111827') : '#111827',
+          logoDataUrl: h ? (h.logoDataUrl || '') : '',
+          logoSize: h ? (Number(h.logoSize) || 95) : 95,
+          logoPosition: h ? (h.logoPosition || 'left') : 'left',
+          headerDivider: h ? (h.headerDivider !== false) : true,
+          centerIntroText: h ? (h.centerIntroText || 'تأسست بموجب أحكام قانون التعاون المرقم ١٥ لسنة ١٩٩٢ المعدل وبموجب قرار التأسيس المنشور بالعدد ٤٤٠٧ لسنة ٢٠١٦ والنظام الداخلي المنشور بالعدد ٤٤٤١ لسنة ٢٠١٧ من جريدة الوقائع العراقية ( الجريدة الرسمية لجمهورية العراق )') : '',
+          number: '٣٦٧٩',
+          date: '2026-12-22',
+          showRefDate: true,
+          enRefNo: '3679',
+          enDate: '2026/12/22',
+          recipient: 'دائرة العيادات الطبية الشعبية',
+          subject: 'عقد',
+          confidentiality: '',
+          urgency: '',
+          fileCode: '',
+          completed: false,
+          bodyHtml: 'تحية طيبة ...<br/>إشارة إلى كتابكم المرقم ٣٧٥٨ في ٢٠٢٦/٢/٤ ....<br/>نود إعلامكم بإكمال كافة تفاصيل المشروع الفنية والإدارية واللوجستية وتم استلام الموقع وحالياً يتم توظيف موظفين في كافة الاختصاصات الطبية والهندسية إضافة إلى عمال خدمة.',
+          closing: 'مع التقدير والاحترام.',
+          managerName: 'ايمن محمد علي',
+          managerTitle: '07735937212',
+          attachments: [],
+          cc: [],
+          dottedFooter: true,
+          footer: 'العراق - بغداد - شارع السفارات حي حطين - Baghdad - hay Hitten',
+          showFooterDesc: true,
+          footerDescLine: 'قنوات التواصل الرسمية',
+          socialPhone: '+9647817284869',
+          showPhone: true,
+          socialEmail: 'imcs.iraq@gmail.com',
+          showEmail: true,
+          socialFacebook: 'IMCS Iraq',
+          showFacebook: true,
+          tables: [],
+          style: {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: 15,
+            lineSpacing: 1.8,
+            align: 'justify',
+            numerals: 'arab',
+            marginMm: 14,
+            frame: true,
+            fitOnePage: false
+          }
+        };
+      }
+
+      let state = loadDraft() || createFreshState();
+      function $(id) { return document.getElementById(id); }
+
+      function showToast(msg) {
+        const toast = $('toast');
+        $('toastText').textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+
+      function toArabicDigits(str) {
+        const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        return String(str).replace(/\d/g, d => map[d]);
+      }
+      function formatDigits(str) {
+        return state.style.numerals === 'arab' ? toArabicDigits(str) : String(str);
+      }
+      function formatDateDisplay(isoDate) {
+        if (!isoDate) return '';
+        const p = isoDate.split('-');
+        return p.length === 3 ? formatDigits(`${p[0]}/${p[1]}/${p[2]}`) : formatDigits(isoDate);
+      }
+
+      // Automatic Arabic Kashida (Tatweel U+0640) ONLY for Arabic header lines
+      const NON_JOINING_RIGHT = new Set(['ا', 'أ', 'إ', 'آ', 'د', 'ذ', 'ر', 'ز', 'و', 'ؤ', 'ء', 'ة', 'ى', 'لا', 'لأ', 'لإ', 'لآ']);
+      const ARABIC_LETTER_RE = /[\u0621-\u064A]/;
+      const DIACRITIC_RE = /[\u064B-\u0652]/;
+
+      // Measure rendered text width via Canvas to balance all 5 Arabic lines evenly
+      const __measureCanvas = document.createElement('canvas');
+      const __measureCtx = __measureCanvas.getContext ? __measureCanvas.getContext('2d') : null;
+
+      function measureTextPx(text, fontCss) {
+        if (!text) return 0;
+        if (__measureCtx) {
+          __measureCtx.font = fontCss;
+          return __measureCtx.measureText(text).width;
+        }
+        return text.length * 8;
+      }
+
+      function getKashidaSlots(word) {
+        const slots = [];
+        for (let i = 0; i < word.length - 1; i++) {
+          const ch = word[i];
+          const next = word[i + 1];
+          // Avoid ligature 'ل' + alef variants, diacritics, and non-joining letters
+          if (ch === 'ل' && (next === 'ا' || next === 'أ' || next === 'إ' || next === 'آ')) continue;
+          if (
+            ARABIC_LETTER_RE.test(ch) &&
+            ARABIC_LETTER_RE.test(next) &&
+            !DIACRITIC_RE.test(next) &&
+            !NON_JOINING_RIGHT.has(ch) &&
+            next !== 'ة'
+          ) {
+            slots.push(i);
+          }
+        }
+        return slots;
+      }
+
+      function insertTatweelAtSlots(word, slotCounts) {
+        let out = '';
+        for (let i = 0; i < word.length; i++) {
+          out += word[i];
+          const count = slotCounts[i] || 0;
+          if (count > 0) out += '\u0640'.repeat(count);
+        }
+        return out;
+      }
+
+      function applyKashidaToLine(text, level, targetWidthPx = 0, fontCss = 'bold 13px Arial, sans-serif') {
+        if (!state.kashidaEnabled || !text) return text;
+        const lvl = Math.max(1, Math.min(3, Number(level) || 2));
+        const maxTatweelPerSlot = lvl === 1 ? 1 : lvl === 2 ? 2 : 3;
+        const words = text.split(' ');
+        const wordSlots = words.map(w => getKashidaSlots(w));
+        const countsPerWord = words.map(() => ({}));
+
+        // Base slight kashida for readability
+        for (let wIdx = 0; wIdx < words.length; wIdx++) {
+          const slots = wordSlots[wIdx];
+          if (slots.length && words[wIdx].length >= 3) {
+            countsPerWord[wIdx][slots[0]] = 1;
+          }
+        }
+
+        const buildCurrent = () => words.map((w, idx) => insertTatweelAtSlots(w, countsPerWord[idx])).join(' ');
+
+        // Balance shorter lines up toward the target width of the widest Arabic line (with safety cap)
+        if (targetWidthPx > 0) {
+          let guard = 0;
+          while (guard < 45) {
+            const currentText = buildCurrent();
+            const currentWidth = measureTextPx(currentText, fontCss);
+            if (currentWidth >= targetWidthPx - 2) break;
+
+            let addedInPass = false;
+            for (let wIdx = 0; wIdx < words.length; wIdx++) {
+              const slots = wordSlots[wIdx];
+              for (const s of slots) {
+                const prev = countsPerWord[wIdx][s] || 0;
+                if (prev < maxTatweelPerSlot) {
+                  countsPerWord[wIdx][s] = prev + 1;
+                  addedInPass = true;
+                  if (measureTextPx(buildCurrent(), fontCss) >= targetWidthPx - 2) break;
+                }
+              }
+              if (measureTextPx(buildCurrent(), fontCss) >= targetWidthPx - 2) break;
+            }
+            if (!addedInPass) break;
+            guard++;
+          }
+        }
+
+        return buildCurrent();
+      }
+
+      function saveDraft() {
+        try { localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      function loadDraft() {
+        try { const raw = localStorage.getItem(STORAGE_DRAFT_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+      }
+      function getLibrary() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_LIBRARY_KEY) || '[]'); } catch (e) { return []; }
+      }
+      function setLibrary(items) {
+        try { localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(items)); } catch (e) {}
+      }
+
+      function scaleA4Preview() {
+        const viewport = $('a4Viewport');
+        const scaleBox = $('a4ScaleBox');
+        const sheet = $('a4Sheet');
+        if (!viewport || !sheet || $('previewView').classList.contains('hidden')) return;
+        const sheetWidthPx = 794;
+        const availableWidth = viewport.clientWidth - 16;
+        const scale = Math.min(1, Math.max(0.32, availableWidth / sheetWidthPx));
+        sheet.style.transform = `scale(${scale})`;
+        scaleBox.style.width = `${sheetWidthPx * scale}px`;
+        scaleBox.style.height = `${(sheet.scrollHeight || 1123) * scale}px`;
+      }
+      window.addEventListener('resize', scaleA4Preview);
+
+      function updateLineColorButtons() {
+        document.querySelectorAll('.line-color-btn').forEach(btn => {
+          const key = btn.dataset.lineColorKey;
+          const val = btn.dataset.val;
+          const active = (state[key] || '#111827') === val;
+          if (val === '#b91c1c') {
+            btn.className = active
+              ? 'line-color-btn px-2 py-0.5 rounded text-[11px] font-bold bg-red-700 text-white shadow-sm transition'
+              : 'line-color-btn px-2 py-0.5 rounded text-[11px] font-bold text-red-700 dark:text-red-400 hover:bg-red-50 transition';
+          } else {
+            btn.className = active
+              ? 'line-color-btn px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 text-white shadow-sm transition'
+              : 'line-color-btn px-2 py-0.5 rounded text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition';
+          }
+        });
+      }
+
+      function updateKashidaButtons() {
+        document.querySelectorAll('.kashida-level-btn').forEach(btn => {
+          const active = Number(btn.dataset.klevel) === Number(state.kashidaLevel || 2);
+          btn.className = active
+            ? 'kashida-level-btn py-1.5 rounded-lg text-xs font-bold bg-navy text-white shadow-sm transition'
+            : 'kashida-level-btn py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition';
+        });
+      }
+
+      function updateLogoPosButtons() {
+        document.querySelectorAll('.logopos-btn').forEach(btn => {
+          const active = btn.dataset.logopos === (state.logoPosition || 'left');
+          btn.className = active
+            ? 'logopos-btn py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-700 text-navy dark:text-white shadow-sm transition'
+            : 'logopos-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 transition';
+        });
+      }
+
+      function updateLogoUI() {
+        const thumb = $('logoPreviewThumb');
+        const removeBtn = $('removeLogoBtn');
+        if (state.logoDataUrl) {
+          thumb.innerHTML = `<img src="${state.logoDataUrl}" alt="Logo" class="w-full h-full object-contain p-1" />`;
+          removeBtn.classList.remove('hidden');
+        } else {
+          thumb.innerHTML = `<svg class="w-6 h-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`;
+          removeBtn.classList.add('hidden');
+        }
+      }
+
+      function updateStatusUI() {
+        $('statusDot').className = state.completed ? 'w-2.5 h-2.5 rounded-full bg-emerald-600' : 'w-2.5 h-2.5 rounded-full bg-gold';
+        $('statusText').textContent = state.completed ? 'الكتاب مكتمل وجاهز للطباعة' : 'مسودة قيد العمل';
+        $('toggleCompleteBtn').textContent = state.completed ? 'إعادة كمسودة' : 'تمييز كمكتمل';
+      }
+
+      function updatePresetButtons() {
+        document.querySelectorAll('.size-preset').forEach(btn => {
+          const active = Number(btn.dataset.fontsize) === Number(state.style.fontSize);
+          btn.className = active
+            ? 'size-preset py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 text-navy dark:text-white shadow-sm border border-navy/20 transition'
+            : 'size-preset py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        });
+        document.querySelectorAll('.spacing-preset').forEach(btn => {
+          const active = Number(btn.dataset.linespacing) === Number(state.style.lineSpacing);
+          btn.className = active
+            ? 'spacing-preset py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 text-navy dark:text-white shadow-sm border border-navy/20 transition'
+            : 'spacing-preset py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        });
+        document.querySelectorAll('.margin-preset').forEach(btn => {
+          const active = Number(btn.dataset.margin) === Number(state.style.marginMm);
+          btn.className = active
+            ? 'margin-preset py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 text-navy dark:text-white shadow-sm border border-navy/20 transition'
+            : 'margin-preset py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        });
+        $('fitOnePageBtn').textContent = state.style.fitOnePage
+          ? '✓ تم تفعيل: احتواء في صفحة واحدة'
+          : 'احتواء في صفحة واحدة';
+      }
+
+      function syncFormFromState() {
+        $('arLine1').value = state.arLine1 || '';
+        $('arLine2').value = state.arLine2 || '';
+        $('arLine3').value = state.arLine3 || '';
+        $('arLine4').value = state.arLine4 || '';
+        $('arLine5').value = state.arLine5 || '';
+        $('enLine1').value = state.enLine1 || '';
+        $('enLine2').value = state.enLine2 || '';
+        $('enLine3').value = state.enLine3 || '';
+        $('enLine4').value = state.enLine4 || '';
+        $('enLine5').value = state.enLine5 || '';
+
+        $('decoratedTitleToggle').checked = !!state.decoratedTitle;
+        $('decoratedPreviewBox').classList.toggle('hidden', !state.decoratedTitle);
+        $('decoratedPreviewBox').style.color = state.arLine1Color || '#111827';
+
+        $('kashidaToggle').checked = !!state.kashidaEnabled;
+        $('kashidaLevelWrap').classList.toggle('hidden', !state.kashidaEnabled);
+
+        $('logoSizeSlider').value = state.logoSize || 95;
+        $('logoSizeValue').textContent = `${state.logoSize || 95}px`;
+        $('headerDividerToggle').checked = state.headerDivider !== false;
+        $('centerIntroText').value = state.centerIntroText || '';
+
+        $('letterNumber').value = state.number || '';
+        $('letterDate').value = state.date || getTodayISO();
+        $('showRefDateToggle').checked = !!state.showRefDate;
+        $('enRefDateFields').classList.toggle('hidden', !state.showRefDate);
+        $('enRefNo').value = state.enRefNo || '';
+        $('enDateInput').value = state.enDate || '';
+        $('recipient').value = state.recipient || '';
+        $('subject').value = state.subject || '';
+        $('confidentiality').value = state.confidentiality || '';
+        $('urgency').value = state.urgency || '';
+        $('fileCode').value = state.fileCode || '';
+
+        $('bodyEditor').innerHTML = state.bodyHtml || '';
+        $('bodyEditor').style.fontFamily = state.style.fontFamily;
+        $('bodyEditor').style.fontSize = state.style.fontSize + 'px';
+        $('bodyEditor').style.lineHeight = state.style.lineSpacing;
+
+        $('closingPhrase').value = state.closing || 'مع التقدير والاحترام.';
+        $('managerName').value = state.managerName || 'ايمن محمد علي';
+        $('managerTitle').value = state.managerTitle || '07735937212';
+
+        $('dottedFooterToggle').checked = !!state.dottedFooter;
+        $('footerInfo').value = state.footer || '';
+        $('showFooterDescToggle').checked = state.showFooterDesc !== false;
+        $('footerDescLine').value = state.footerDescLine || '';
+        $('socialPhone').value = state.socialPhone || '';
+        $('showPhoneToggle').checked = state.showPhone !== false;
+        $('socialEmail').value = state.socialEmail || '';
+        $('showEmailToggle').checked = state.showEmail !== false;
+        $('socialFacebook').value = state.socialFacebook || '';
+        $('showFacebookToggle').checked = state.showFacebook !== false;
+
+        $('fontFamilySelect').value = state.style.fontFamily;
+        $('alignmentSelect').value = state.style.align;
+        $('numeralStyleSelect').value = state.style.numerals;
+        $('pageFrameToggle').checked = !!state.style.frame;
+        $('currentFontSizeBadge').textContent = state.style.fontSize + 'px';
+        $('charCounter').textContent = `${($('bodyEditor').innerText || '').length} / 60000`;
+
+        updateLineColorButtons();
+        updateKashidaButtons();
+        updateLogoPosButtons();
+        updateLogoUI();
+        updateStatusUI();
+        updatePresetButtons();
+        renderAttachmentsList();
+        renderCcList();
+        renderTablesList();
+        renderPreview();
+      }
+
+      function renderAttachmentsList() {
+        const c = $('attachmentsContainer');
+        if (!state.attachments.length) {
+          c.innerHTML = '<p class="text-xs text-slate-400 text-center py-1">لا توجد مرفقات مضافة بعد.</p>';
+          return;
+        }
+        c.innerHTML = '';
+        state.attachments.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `<input type="text" value="${item.replace(/"/g, '&quot;')}" data-att-idx="${idx}" placeholder="مثال: نسخة من الهوية" class="att-input flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+          <button type="button" data-att-remove="${idx}" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 flex items-center justify-center font-bold">✕</button>`;
+          c.appendChild(row);
+        });
+        c.querySelectorAll('.att-input').forEach(inp => inp.addEventListener('input', e => { state.attachments[Number(e.target.dataset.attIdx)] = e.target.value; saveDraft(); renderPreview(); }));
+        c.querySelectorAll('[data-att-remove]').forEach(btn => btn.addEventListener('click', e => { state.attachments.splice(Number(e.currentTarget.dataset.attRemove), 1); saveDraft(); renderAttachmentsList(); renderPreview(); }));
+      }
+
+      function renderCcList() {
+        const c = $('ccListContainer');
+        c.innerHTML = '';
+        state.cc.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+          row.innerHTML = `<input type="text" value="${item.replace(/"/g, '&quot;')}" data-cc-idx="${idx}" class="cc-input flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+          <button type="button" data-cc-remove="${idx}" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 flex items-center justify-center font-bold">✕</button>`;
+          c.appendChild(row);
+        });
+        c.querySelectorAll('.cc-input').forEach(inp => inp.addEventListener('input', e => { state.cc[Number(e.target.dataset.ccIdx)] = e.target.value; saveDraft(); renderPreview(); }));
+        c.querySelectorAll('[data-cc-remove]').forEach(btn => btn.addEventListener('click', e => { state.cc.splice(Number(e.currentTarget.dataset.ccRemove), 1); saveDraft(); renderCcList(); renderPreview(); }));
+      }
+
+      function renderTablesList() {
+        $('tableCountBadge').textContent = state.tables.length;
+        const c = $('tablesList');
+        if (!state.tables.length) {
+          c.innerHTML = '<div class="text-center text-xs text-slate-400 py-2">لا توجد جداول في هذا الكتاب بعد.</div>';
+          return;
+        }
+        c.innerHTML = '';
+        state.tables.forEach((tbl, tIdx) => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-2 text-right';
+          let html = `<div class="flex items-center justify-between"><span class="text-xs font-bold text-navy dark:text-sky-300">جدول رقم ${tIdx + 1}</span><button type="button" data-del-table="${tIdx}" class="text-xs text-rose-600 font-bold hover:underline">حذف الجدول</button></div><div class="overflow-x-auto"><table class="w-full border-collapse text-xs">`;
+          tbl.forEach((row, rIdx) => {
+            html += '<tr>' + row.map((cell, cIdx) => {
+              const bg = rIdx === 0 ? 'bg-navy-light dark:bg-slate-800 font-bold' : 'bg-white dark:bg-slate-950';
+              return `<td class="border border-slate-300 dark:border-slate-600 p-0"><input type="text" data-t="${tIdx}" data-r="${rIdx}" data-c="${cIdx}" value="${cell.replace(/"/g, '&quot;')}" class="tbl-cell w-full px-2 py-1.5 ${bg} focus:outline-none focus:ring-1 focus:ring-navy" /></td>`;
+            }).join('') + '</tr>';
+          });
+          html += '</table></div>';
+          card.innerHTML = html;
+          c.appendChild(card);
+        });
+        c.querySelectorAll('.tbl-cell').forEach(inp => inp.addEventListener('input', e => { const { t, r, c } = e.target.dataset; state.tables[t][r][c] = e.target.value; saveDraft(); renderPreview(); }));
+        c.querySelectorAll('[data-del-table]').forEach(btn => btn.addEventListener('click', e => { state.tables.splice(Number(e.currentTarget.dataset.delTable), 1); saveDraft(); renderTablesList(); renderPreview(); }));
+      }
+
+      // Real SVG Social Icons for Preview & Print
+      const SVG_PHONE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="#1e3a5f" style="vertical-align:-2px;display:inline-block;"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>`;
+      const SVG_EMAIL = `<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;display:inline-block;"><path fill="#4285F4" d="M22 6.5v11c0 1.1-.9 2-2 2h-2V9.8l-6 4.5-6-4.5v9.7H4c-1.1 0-2-.9-2-2v-11c0-.6.3-1.2.8-1.6L4 4l8 6 8-6 1.2.9c.5.4.8 1 .8 1.6z"/><path fill="#34A853" d="M2 6.5v11c0 1.1.9 2 2 2h2V9.8L2 6.8z"/><path fill="#FBBC05" d="M22 6.5v11c0 1.1-.9 2-2 2h-2V9.8l4-3z"/><path fill="#EA4335" d="M20 4c-.7 0-1.3.2-1.8.6L12 9.2 5.8 4.6C5.3 4.2 4.7 4 4 4c-1.1 0-2 .9-2 2v.3l10 7.5 10-7.5V6c0-1.1-.9-2-2-2z"/></svg>`;
+      const SVG_FB = `<svg width="13" height="13" viewBox="0 0 24 24" fill="#1877f2" style="vertical-align:-2px;display:inline-block;"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.88h-2.34v7A10 10 0 0 0 22 12z"/></svg>`;
+
+      // Build Letter Inner HTML
+      function buildLetterInnerHtml() {
+        const font = state.style.fontFamily;
+        const size = state.style.fontSize;
+        const lh = state.style.lineSpacing;
+        const align = state.style.align;
+
+        const rawAr1 = state.decoratedTitle ? 'جُمْهُورِيَّةُ الْعِرَاقِ' : (state.arLine1 || '');
+        const rawLines = [
+          { text: rawAr1, fontCss: `bold ${state.decoratedTitle ? 20 : 17}px ${state.decoratedTitle ? 'Amiri' : 'Arial'}, sans-serif`, isDecorated: !!state.decoratedTitle },
+          { text: state.arLine2 || '', fontCss: 'bold 12.5px Arial, sans-serif' },
+          { text: state.arLine3 || '', fontCss: '11.5px Arial, sans-serif' },
+          { text: state.arLine4 || '', fontCss: 'bold 12px Arial, sans-serif' },
+          { text: state.arLine5 || '', fontCss: '11.5px Arial, sans-serif' }
+        ];
+
+        const nonDecoratedWidths = rawLines
+          .filter(l => !l.isDecorated && l.text.trim())
+          .map(l => measureTextPx(l.text.trim(), l.fontCss));
+        const maxArabicWidth = nonDecoratedWidths.length ? Math.min(265, Math.max(...nonDecoratedWidths) * 1.18) : 0;
+
+        const ar1 = state.decoratedTitle ? rawAr1 : applyKashidaToLine(rawAr1, state.kashidaLevel, maxArabicWidth, rawLines[0].fontCss);
+        const ar2 = applyKashidaToLine(state.arLine2 || '', state.kashidaLevel, maxArabicWidth, rawLines[1].fontCss);
+        const ar3 = applyKashidaToLine(state.arLine3 || '', state.kashidaLevel, maxArabicWidth, rawLines[2].fontCss);
+        const ar4 = applyKashidaToLine(state.arLine4 || '', state.kashidaLevel, maxArabicWidth, rawLines[3].fontCss);
+        const ar5 = applyKashidaToLine(state.arLine5 || '', state.kashidaLevel, maxArabicWidth, rawLines[4].fontCss);
+
+        const arTitleFont = state.decoratedTitle ? "'Amiri', serif" : font;
+        const logoSize = Number(state.logoSize) || 95;
+        const logoImg = state.logoDataUrl
+          ? `<img src="${state.logoDataUrl}" alt="شعار" style="max-height:${logoSize}px;max-width:${logoSize}px;width:auto;height:auto;object-fit:contain;display:inline-block;" />`
+          : '';
+
+        const arBlock = `
+          <div style="line-height:1.55;text-align:center;">
+            <div style="font-family:${arTitleFont};font-size:${state.decoratedTitle ? 20 : 17}px;font-weight:bold;color:${state.arLine1Color || '#111827'};white-space:nowrap;">${ar1}</div>
+            ${ar2 ? `<div style="font-size:12.5px;font-weight:bold;color:${state.arLine2Color || '#111827'};white-space:nowrap;">${ar2}</div>` : ''}
+            ${ar3 ? `<div style="font-size:11.5px;color:${state.arLine3Color || '#111827'};white-space:nowrap;">${ar3}</div>` : ''}
+            ${ar4 ? `<div style="font-size:12px;font-weight:bold;color:${state.arLine4Color || '#b91c1c'};white-space:nowrap;">${ar4}</div>` : ''}
+            ${ar5 ? `<div style="font-size:11.5px;color:${state.arLine5Color || '#111827'};white-space:nowrap;">${ar5}</div>` : ''}
+          </div>`;
+
+        const enBlock = `
+          <div dir="ltr" style="line-height:1.45;text-align:center;font-family:Arial, sans-serif;">
+            <div style="font-size:13.5px;font-weight:bold;color:${state.enLine1Color || '#111827'};white-space:nowrap;">${state.enLine1 || ''}</div>
+            ${state.enLine2 ? `<div style="font-size:10.5px;font-weight:bold;color:${state.enLine2Color || '#b91c1c'};white-space:nowrap;">${state.enLine2}</div>` : ''}
+            ${state.enLine3 ? `<div style="font-size:10.5px;color:${state.enLine3Color || '#111827'};white-space:nowrap;">${state.enLine3}</div>` : ''}
+            ${state.enLine4 ? `<div style="font-size:10.5px;color:${state.enLine4Color || '#b91c1c'};white-space:nowrap;">${state.enLine4}</div>` : ''}
+            ${state.enLine5 ? `<div style="font-size:10.5px;color:${state.enLine5Color || '#111827'};white-space:nowrap;">${state.enLine5}</div>` : ''}
+          </div>`;
+
+        const dividerCss = state.headerDivider !== false ? 'border-bottom:1.5px solid #1e293b;padding-bottom:8px;' : 'padding-bottom:4px;';
+        const pos = state.logoPosition || 'left';
+        let headerTableHtml = '';
+        if (pos === 'right') {
+          headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:20%;text-align:center;vertical-align:middle;">${logoImg}</td><td style="width:40%;text-align:center;vertical-align:middle;">${arBlock}</td><td style="width:40%;text-align:center;vertical-align:middle;">${enBlock}</td></tr></table>`;
+        } else if (pos === 'left') {
+          headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:40%;text-align:center;vertical-align:middle;">${arBlock}</td><td style="width:40%;text-align:center;vertical-align:middle;">${enBlock}</td><td style="width:20%;text-align:center;vertical-align:middle;">${logoImg}</td></tr></table>`;
+        } else {
+          headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:40%;text-align:center;vertical-align:middle;">${arBlock}</td><td style="width:20%;text-align:center;vertical-align:middle;">${logoImg}</td><td style="width:40%;text-align:center;vertical-align:middle;">${enBlock}</td></tr></table>`;
+        }
+
+        const flags = [state.confidentiality, state.urgency].filter(Boolean);
+        const flagHtml = flags.length ? `<div style="text-align:center;font-weight:bold;color:#991b1b;font-size:13px;margin-bottom:6px;">( ${flags.join(' - ')} )</div>` : '';
+        const centerIntroHtml = (state.centerIntroText && state.centerIntroText.trim())
+          ? `<div style="text-align:center;font-size:10px;color:#334155;line-height:1.5;margin:0 0 12px 0;padding:0 10px;font-weight:bold;">${formatDigits(state.centerIntroText).replace(/\n/g, '<br/>')}</div>`
+          : '';
+
+        const num = formatDigits(state.number || '.........');
+        const dt = formatDateDisplay(state.date || '');
+        const fileCodeHtml = state.fileCode ? `<div><strong>الإضبارة:</strong> ${formatDigits(state.fileCode)}</div>` : '';
+        const enRefDisplay = (state.enRefNo && state.enRefNo.trim()) ? state.enRefNo.trim() : (state.number || '........');
+        const enDateDisplay = (state.enDate && state.enDate.trim()) ? state.enDate.trim() : (state.date ? state.date.replace(/-/g, '/') : '   /   / 2026');
+        const refDateHtml = state.showRefDate
+          ? `<td dir="ltr" style="text-align:left;vertical-align:top;font-family:Arial, sans-serif;font-size:12px;line-height:1.7;"><div><strong>Ref. no:</strong> ${enRefDisplay}</div><div><strong>Date:</strong> ${enDateDisplay}</div></td>`
+          : '';
+
+        const tablesHtml = state.tables.map(tbl => {
+          const rows = tbl.map((row, rIdx) => '<tr>' + row.map(cell => {
+            const tag = rIdx === 0 ? 'th' : 'td';
+            const bg = rIdx === 0 ? 'background:#f1f5f9;font-weight:bold;' : '';
+            return `<${tag} style="border:1px solid #1e293b;padding:5px 8px;text-align:center;${bg}">${formatDigits(cell)}</${tag}>`;
+          }).join('') + '</tr>').join('');
+          return `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-family:${font};font-size:${Math.max(12, size - 2)}px;">${rows}</table>`;
+        }).join('');
+
+        const attItems = (state.attachments || []).filter(x => x && x.trim());
+        const attHtml = attItems.length
+          ? `<div style="font-size:${Math.max(12, size - 2)}px;line-height:1.6;"><div style="font-weight:bold;text-decoration:underline;margin-bottom:3px;">المرفقات /</div><ul style="margin:0;padding-right:18px;list-style-type:disc;">${attItems.map(a => `<li>${formatDigits(a)}</li>`).join('')}</ul></div>`
+          : '';
+
+        const ccItems = (state.cc || []).filter(x => x && x.trim());
+        const ccHtml = ccItems.length
+          ? `<div style="margin-top:12px;font-size:${Math.max(12, size - 2)}px;line-height:1.6;"><div style="font-weight:bold;text-decoration:underline;margin-bottom:3px;">نسخة منه إلى /</div><ul style="margin:0;padding-right:18px;list-style-type:disc;">${ccItems.map(c => `<li>${formatDigits(c)}</li>`).join('')}</ul></div>`
+          : '';
+
+        const socialParts = [];
+        if (state.showPhone !== false && state.socialPhone && state.socialPhone.trim()) socialParts.push(`<span dir="ltr" style="display:inline-flex;align-items:center;gap:4px;margin:0 10px;">${SVG_PHONE}<span>${state.socialPhone.trim()}</span></span>`);
+        if (state.showEmail !== false && state.socialEmail && state.socialEmail.trim()) socialParts.push(`<span dir="ltr" style="display:inline-flex;align-items:center;gap:4px;margin:0 10px;">${SVG_EMAIL}<span>${state.socialEmail.trim()}</span></span>`);
+        if (state.showFacebook !== false && state.socialFacebook && state.socialFacebook.trim()) socialParts.push(`<span dir="ltr" style="display:inline-flex;align-items:center;gap:4px;margin:0 10px;">${SVG_FB}<span>${state.socialFacebook.trim()}</span></span>`);
+
+        const descHtml = (state.showFooterDesc !== false && state.footerDescLine && state.footerDescLine.trim())
+          ? `<div style="font-size:10px;color:#475569;margin-bottom:4px;font-weight:bold;">${formatDigits(state.footerDescLine)}</div>`
+          : '';
+
+        const hasFooter = (state.footer && state.footer.trim()) || socialParts.length > 0 || descHtml;
+        const footerBorder = state.dottedFooter ? 'border-top:2px dotted #334155;' : 'border-top:1px solid #cbd5e1;';
+        const footerHtml = hasFooter
+          ? `<div style="${footerBorder}padding-top:8px;margin-top:16px;text-align:center;font-size:10.5px;color:#1e293b;line-height:1.6;">
+              ${state.footer && state.footer.trim() ? `<div style="margin-bottom:4px;">${formatDigits(state.footer).replace(/\n/g, ' &nbsp;|&nbsp; ')}</div>` : ''}
+              ${descHtml}
+              ${socialParts.length ? `<div style="font-family:Arial, sans-serif;font-size:11px;color:#1e3a5f;font-weight:bold;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;">${socialParts.join('')}</div>` : ''}
+            </div>`
+          : '';
+
+        return `
+          <div style="font-family:${font};color:#000000;direction:rtl;text-align:right;flex:1;">
+            ${flagHtml}
+            ${headerTableHtml}
+            ${centerIntroHtml}
+            <table style="width:100%;margin-bottom:16px;font-size:13px;border-collapse:collapse;">
+              <tr>
+                <td style="text-align:right;vertical-align:top;line-height:1.7;">
+                  <div><strong>العدد:</strong> ${num}</div>
+                  <div><strong>التاريخ:</strong> ${dt}</div>
+                  ${fileCodeHtml}
+                </td>
+                ${refDateHtml}
+              </tr>
+            </table>
+            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin-bottom:10px;line-height:1.6;">
+              إلى / ${formatDigits(state.recipient || '').replace(/\n/g, '<br/>')}
+            </div>
+            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin:10px 0 18px 0;">
+              <span style="text-decoration:underline;">الموضوع / ${formatDigits(state.subject || '')}</span>
+            </div>
+            <div style="font-family:${font};font-size:${size}px;line-height:${lh};text-align:${align};margin-bottom:16px;">
+              ${formatDigits(state.bodyHtml || '')}
+            </div>
+            ${tablesHtml}
+            <div style="text-align:center;font-size:${size}px;margin-top:24px;font-weight:bold;">${state.closing || ''}</div>
+          </div>
+
+          <div style="margin-top:30px;">
+            <table style="width:100%;border-collapse:collapse;vertical-align:bottom;">
+              <tr>
+                <td style="width:58%;vertical-align:bottom;text-align:right;padding-left:10px;">${attHtml}${ccHtml}</td>
+                <td style="width:42%;vertical-align:bottom;text-align:center;font-size:${size}px;line-height:1.7;">
+                  <div style="height:28px;"></div>
+                  <div style="font-weight:bold;">${state.managerName || ''}</div>
+                  <div style="font-size:${Math.max(12, size - 1)}px;">${formatDigits(state.managerTitle || '')}</div>
+                  <div style="font-size:12px;color:#334155;margin-top:2px;">${dt}</div>
+                </td>
+              </tr>
+            </table>
+            ${footerHtml}
+          </div>`;
+      }
+
+      function renderPreview() {
+        const sheet = $('a4Sheet');
+        const inner = $('a4InnerBox');
+        sheet.classList.toggle('has-frame', !!state.style.frame);
+        sheet.classList.toggle('fit-one-page-mode', !!state.style.fitOnePage);
+        inner.style.padding = `${state.style.marginMm}mm`;
+        sheet.style.fontFamily = state.style.fontFamily;
+        inner.innerHTML = buildLetterInnerHtml();
+        requestAnimationFrame(scaleA4Preview);
+      }
+
+      function triggerPrint() {
+        const letterHtml = buildLetterInnerHtml();
+        const hasFrame = !!state.style.frame;
+        const marginMm = state.style.marginMm || 14;
+        const printDoc = `
+          <!DOCTYPE html>
+          <html lang="ar" dir="rtl">
+          <head>
+            <meta charset="UTF-8" />
+            <title>${state.subject || 'كتاب رسمي'}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
+            <style>
+              @page { size: A4; margin: 0; }
+              * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+              body { margin: 0; padding: 0; background: #fff; font-family: ${state.style.fontFamily}; direction: rtl; color: #000; }
+              .page { width: 210mm; min-height: 297mm; padding: ${hasFrame ? '7mm' : '0'}; margin: 0 auto; }
+              .inner { width: 100%; min-height: ${hasFrame ? 'calc(297mm - 14mm)' : '297mm'}; padding: ${marginMm}mm; display: flex; flex-direction: column; justify-content: space-between; ${hasFrame ? 'border: 2px solid #1e293b; outline: 1px solid #1e293b; outline-offset: -4px;' : ''} }
+            </style>
+          </head>
+          <body><div class="page"><div class="inner">${letterHtml}</div></div></body>
+          </html>`;
+
+        let frame = document.getElementById('__printFrame');
+        if (frame) frame.remove();
+        frame = document.createElement('iframe');
+        frame.id = '__printFrame';
+        frame.style.position = 'fixed';
+        frame.style.right = '0';
+        frame.style.bottom = '0';
+        frame.style.width = '0';
+        frame.style.height = '0';
+        frame.style.border = '0';
+        document.body.appendChild(frame);
+
+        const doc = frame.contentWindow.document;
+        doc.open();
+        doc.write(printDoc);
+        doc.close();
+
+        setTimeout(() => {
+          try {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+          } catch (e) {
+            const win = window.open('', '_blank');
+            if (win) {
+              win.document.write(printDoc);
+              win.document.close();
+              setTimeout(() => { win.focus(); win.print(); }, 400);
+            } else {
+              window.print();
+            }
+          }
+        }, 350);
+      }
+
+      function exportToWord() {
+        const frameCss = state.style.frame ? 'border:2px solid #1e293b;padding:12mm;' : `padding:${state.style.marginMm}mm;`;
+        const htmlContent = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl" lang="ar">
+          <head><meta charset="utf-8" /><title>${state.subject || 'كتاب رسمي'}</title>
+          <style>@page { size: A4; margin: 10mm; } body { font-family: ${state.style.fontFamily}; direction: rtl; text-align: right; color: #000; } .wf { ${frameCss} }</style>
+          </head><body><div class="wf">${buildLetterInnerHtml()}</div></body></html>`;
+        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(state.subject || 'كتاب_رسمي').replace(/[\\/:*?"<>|]/g, '_')}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير ملف Word (.doc) بنجاح');
+      }
+
+      function switchTab(tabName) {
+        $('editorView').classList.toggle('hidden', tabName !== 'editor');
+        $('previewView').classList.toggle('hidden', tabName !== 'preview');
+        $('libraryView').classList.toggle('hidden', tabName !== 'library');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-navy dark:text-sky-300 bg-navy-light dark:bg-slate-800 font-bold text-xs transition'
+            : 'nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-slate-500 dark:text-slate-400 hover:text-navy dark:hover:text-white font-bold text-xs transition';
+        });
+        if (tabName === 'preview') { renderPreview(); setTimeout(scaleA4Preview, 60); }
+        if (tabName === 'library') renderLibrary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function switchStep(stepNum) {
+        [1, 2, 3].forEach(n => $(`step${n}Panel`).classList.toggle('hidden', n !== Number(stepNum)));
+        document.querySelectorAll('.step-tab').forEach(tab => {
+          const active = Number(tab.dataset.step) === Number(stepNum);
+          tab.className = active
+            ? 'step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm bg-navy text-white shadow-sm'
+            : 'step-tab flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition font-bold text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700';
+          tab.querySelector('.step-num').className = active
+            ? 'step-num w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs mb-1'
+            : 'step-num w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs mb-1';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function saveToLibrary(kind = 'مسودة') {
+        const items = getLibrary();
+        items.unshift({ id: Date.now().toString(), kind, savedAt: new Date().toLocaleDateString('ar-IQ'), title: state.subject || 'كتاب بدون موضوع', number: state.number, recipient: state.recipient, data: JSON.parse(JSON.stringify(state)) });
+        setLibrary(items);
+        showToast(kind === 'قالب' ? 'تم حفظ القالب في مكتبتي' : 'تم حفظ المسودة في مكتبتي');
+      }
+
+      function renderLibrary() {
+        const c = $('libraryList');
+        const items = getLibrary();
+        if (!items.length) {
+          c.innerHTML = `<div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center space-y-2 shadow-sm"><p class="font-bold text-slate-700 dark:text-slate-200 text-sm">مكتبتك فارغة حالياً</p><p class="text-xs text-slate-400">اضغط على «حفظ المسودة الحالية» أو «حفظ كقالب» للرجوع إلى كتبك لاحقاً.</p></div>`;
+          return;
+        }
+        c.innerHTML = items.map(item => `
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between gap-3 shadow-sm">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.kind === 'قالب' ? 'bg-gold/15 text-gold' : 'bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300'}">${item.kind}</span>
+                <span class="text-[11px] text-slate-400">${item.savedAt}</span>
+              </div>
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">${item.title}</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">إلى: ${item.recipient || '—'} · العدد: ${item.number || '—'}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-load-id="${item.id}" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-hover">فتح</button>
+              <button type="button" data-del-id="${item.id}" class="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-500 hover:bg-rose-50 flex items-center justify-center font-bold text-xs">✕</button>
+            </div>
+          </div>`).join('');
+        c.querySelectorAll('[data-load-id]').forEach(btn => btn.addEventListener('click', e => {
+          const found = getLibrary().find(x => x.id === e.currentTarget.dataset.loadId);
+          if (found) { state = JSON.parse(JSON.stringify(found.data)); saveDraft(); syncFormFromState(); switchTab('editor'); switchStep(1); showToast('تم تحميل الكتاب'); }
+        }));
+        c.querySelectorAll('[data-del-id]').forEach(btn => btn.addEventListener('click', e => {
+          setLibrary(getLibrary().filter(x => x.id !== e.currentTarget.dataset.delId)); renderLibrary(); showToast('تم حذف العنصر');
+        }));
+      }
+
+      // Bindings
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('.step-tab').forEach(tab => tab.addEventListener('click', () => switchStep(tab.dataset.step)));
+      document.querySelectorAll('[data-goto-step]').forEach(btn => btn.addEventListener('click', () => switchStep(btn.dataset.gotoStep)));
+
+      $('darkModeBtn').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+      $('newLetterBtn').addEventListener('click', () => { state = createFreshState(); saveDraft(); syncFormFromState(); switchTab('editor'); switchStep(1); showToast('تم إنشاء كتاب جديد'); });
+
+      ['exportWordTopBtn', 'exportWordStepBtn', 'exportWordPreviewBtn'].forEach(id => $(id).addEventListener('click', exportToWord));
+      ['printPdfTopBtn', 'printPdfStepBtn', 'printPdfPreviewBtn'].forEach(id => $(id).addEventListener('click', triggerPrint));
+      $('goToPreviewBtn').addEventListener('click', () => switchTab('preview'));
+
+      document.querySelectorAll('.line-color-btn').forEach(btn => btn.addEventListener('click', () => {
+        state[btn.dataset.lineColorKey] = btn.dataset.val;
+        if (btn.dataset.lineColorKey === 'arLine1Color') $('decoratedPreviewBox').style.color = btn.dataset.val;
+        updateLineColorButtons();
+        saveDraft();
+        renderPreview();
+      }));
+
+      ['arLine1', 'arLine2', 'arLine3', 'arLine4', 'arLine5', 'enLine1', 'enLine2', 'enLine3', 'enLine4', 'enLine5', 'centerIntroText'].forEach(id => {
+        $(id).addEventListener('input', e => { state[id] = e.target.value; saveDraft(); renderPreview(); });
+      });
+
+      $('decoratedTitleToggle').addEventListener('change', e => { state.decoratedTitle = e.target.checked; $('decoratedPreviewBox').classList.toggle('hidden', !e.target.checked); saveDraft(); renderPreview(); });
+      $('kashidaToggle').addEventListener('change', e => { state.kashidaEnabled = e.target.checked; $('kashidaLevelWrap').classList.toggle('hidden', !e.target.checked); saveDraft(); renderPreview(); });
+      document.querySelectorAll('.kashida-level-btn').forEach(btn => btn.addEventListener('click', () => { state.kashidaLevel = Number(btn.dataset.klevel); updateKashidaButtons(); saveDraft(); renderPreview(); }));
+
+      $('logoSizeSlider').addEventListener('input', e => { state.logoSize = Number(e.target.value); $('logoSizeValue').textContent = `${state.logoSize}px`; saveDraft(); renderPreview(); });
+      document.querySelectorAll('.logopos-btn').forEach(btn => btn.addEventListener('click', () => { state.logoPosition = btn.dataset.logopos; updateLogoPosButtons(); saveDraft(); renderPreview(); }));
+      $('headerDividerToggle').addEventListener('change', e => { state.headerDivider = e.target.checked; saveDraft(); renderPreview(); });
+      $('uploadLogoBtn').addEventListener('click', () => $('logoFileInput').click());
+      $('logoFileInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => { state.logoDataUrl = ev.target.result; updateLogoUI(); saveDraft(); renderPreview(); showToast('تم رفع الشعار'); };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+      $('removeLogoBtn').addEventListener('click', () => { state.logoDataUrl = ''; updateLogoUI(); saveDraft(); renderPreview(); showToast('تم حذف الشعار'); });
+
+      $('saveHeaderDefaultsBtn').addEventListener('click', () => {
+        try {
+          localStorage.setItem(STORAGE_HEADER_KEY, JSON.stringify({
+            arLine1: state.arLine1, arLine2: state.arLine2, arLine3: state.arLine3, arLine4: state.arLine4, arLine5: state.arLine5,
+            arLine1Color: state.arLine1Color, arLine2Color: state.arLine2Color, arLine3Color: state.arLine3Color, arLine4Color: state.arLine4Color, arLine5Color: state.arLine5Color,
+            decoratedTitle: state.decoratedTitle, kashidaEnabled: state.kashidaEnabled, kashidaLevel: state.kashidaLevel,
+            enLine1: state.enLine1, enLine2: state.enLine2, enLine3: state.enLine3, enLine4: state.enLine4, enLine5: state.enLine5,
+            enLine1Color: state.enLine1Color, enLine2Color: state.enLine2Color, enLine3Color: state.enLine3Color, enLine4Color: state.enLine4Color, enLine5Color: state.enLine5Color,
+            logoDataUrl: state.logoDataUrl, logoSize: state.logoSize, logoPosition: state.logoPosition, headerDivider: state.headerDivider, centerIntroText: state.centerIntroText
+          }));
+          showToast('تم حفظ الترويسة والشعار للكتب الجديدة');
+        } catch (e) { showToast('تعذّر الحفظ في ذاكرة المتصفح'); }
+      });
+
+      ['letterNumber', 'letterDate', 'recipient', 'subject', 'confidentiality', 'urgency', 'fileCode', 'enRefNo', 'enDateInput'].forEach(id => {
+        const map = { letterNumber: 'number', letterDate: 'date', recipient: 'recipient', subject: 'subject', confidentiality: 'confidentiality', urgency: 'urgency', fileCode: 'fileCode', enRefNo: 'enRefNo', enDateInput: 'enDate' };
+        $(id).addEventListener('input', e => { state[map[id]] = e.target.value; saveDraft(); renderPreview(); });
+      });
+      $('showRefDateToggle').addEventListener('change', e => { state.showRefDate = e.target.checked; $('enRefDateFields').classList.toggle('hidden', !e.target.checked); saveDraft(); renderPreview(); });
+      $('toggleExtraOptions').addEventListener('click', () => { $('extraOptionsBody').classList.toggle('hidden'); $('extraOptionsIcon').textContent = $('extraOptionsBody').classList.contains('hidden') ? '+' : '−'; });
+      $('toggleCompleteBtn').addEventListener('click', () => { state.completed = !state.completed; saveDraft(); updateStatusUI(); });
+
+      $('bodyEditor').addEventListener('input', () => { state.bodyHtml = $('bodyEditor').innerHTML; $('charCounter').textContent = `${($('bodyEditor').innerText || '').length} / 60000`; saveDraft(); renderPreview(); });
+      $('fontIncreaseBtn').addEventListener('click', () => { state.style.fontSize = Math.min(28, Number(state.style.fontSize) + 2); $('bodyEditor').style.fontSize = state.style.fontSize + 'px'; $('currentFontSizeBadge').textContent = state.style.fontSize + 'px'; updatePresetButtons(); saveDraft(); renderPreview(); });
+      $('fontDecreaseBtn').addEventListener('click', () => { state.style.fontSize = Math.max(12, Number(state.style.fontSize) - 2); $('bodyEditor').style.fontSize = state.style.fontSize + 'px'; $('currentFontSizeBadge').textContent = state.style.fontSize + 'px'; updatePresetButtons(); saveDraft(); renderPreview(); });
+      $('boldBtn').addEventListener('click', () => { $('bodyEditor').focus(); document.execCommand('bold', false, null); state.bodyHtml = $('bodyEditor').innerHTML; saveDraft(); renderPreview(); });
+      document.querySelectorAll('.quick-insert').forEach(btn => btn.addEventListener('click', () => { $('bodyEditor').focus(); document.execCommand('insertText', false, btn.dataset.insert); state.bodyHtml = $('bodyEditor').innerHTML; $('charCounter').textContent = `${($('bodyEditor').innerText || '').length} / 60000`; saveDraft(); renderPreview(); }));
+
+      $('saveTemplateBtn').addEventListener('click', () => saveToLibrary('قالب'));
+      $('saveCurrentDraftBtn').addEventListener('click', () => { saveToLibrary('مسودة'); renderLibrary(); });
+
+      $('closingPhrase').addEventListener('input', e => { state.closing = e.target.value; saveDraft(); renderPreview(); });
+      $('managerName').addEventListener('input', e => { state.managerName = e.target.value; saveDraft(); renderPreview(); });
+      $('managerTitle').addEventListener('input', e => { state.managerTitle = e.target.value; saveDraft(); renderPreview(); });
+      $('dottedFooterToggle').addEventListener('change', e => { state.dottedFooter = e.target.checked; saveDraft(); renderPreview(); });
+      $('footerInfo').addEventListener('input', e => { state.footer = e.target.value; saveDraft(); renderPreview(); });
+      $('showFooterDescToggle').addEventListener('change', e => { state.showFooterDesc = e.target.checked; saveDraft(); renderPreview(); });
+      $('footerDescLine').addEventListener('input', e => { state.footerDescLine = e.target.value; saveDraft(); renderPreview(); });
+      $('socialPhone').addEventListener('input', e => { state.socialPhone = e.target.value; saveDraft(); renderPreview(); });
+      $('showPhoneToggle').addEventListener('change', e => { state.showPhone = e.target.checked; saveDraft(); renderPreview(); });
+      $('socialEmail').addEventListener('input', e => { state.socialEmail = e.target.value; saveDraft(); renderPreview(); });
+      $('showEmailToggle').addEventListener('change', e => { state.showEmail = e.target.checked; saveDraft(); renderPreview(); });
+      $('socialFacebook').addEventListener('input', e => { state.socialFacebook = e.target.value; saveDraft(); renderPreview(); });
+      $('showFacebookToggle').addEventListener('change', e => { state.showFacebook = e.target.checked; saveDraft(); renderPreview(); });
+
+      $('addAttachmentBtn').addEventListener('click', () => { state.attachments.push(''); saveDraft(); renderAttachmentsList(); });
+      $('addCcBtn').addEventListener('click', () => { state.cc.push(''); saveDraft(); renderCcList(); });
+      $('clearCcBtn').addEventListener('click', () => { state.cc = []; saveDraft(); renderCcList(); renderPreview(); });
+      document.querySelectorAll('.cc-quick').forEach(btn => btn.addEventListener('click', () => { if (!state.cc.includes(btn.dataset.cc)) { state.cc.push(btn.dataset.cc); saveDraft(); renderCcList(); renderPreview(); } }));
+
+      $('openTableModalBtn').addEventListener('click', () => $('tableModal').classList.remove('hidden'));
+      ['closeTableModal', 'cancelTableBtn'].forEach(id => $(id).addEventListener('click', () => $('tableModal').classList.add('hidden')));
+      $('createTableBtn').addEventListener('click', () => {
+        const cols = Math.max(1, Math.min(6, Number($('newTableCols').value) || 3));
+        const rows = Math.max(2, Math.min(10, Number($('newTableRows').value) || 3));
+        state.tables.push(Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => (r === 0 ? `العمود ${c + 1}` : ''))));
+        saveDraft(); renderTablesList(); renderPreview(); $('tableModal').classList.add('hidden'); showToast('تمت إضافة الجدول');
+      });
+
+      $('fontFamilySelect').addEventListener('change', e => { state.style.fontFamily = e.target.value; $('bodyEditor').style.fontFamily = e.target.value; $('currentFontBadge').textContent = e.target.options[e.target.selectedIndex].text.split(' ')[0]; saveDraft(); renderPreview(); });
+      document.querySelectorAll('.size-preset').forEach(btn => btn.addEventListener('click', () => { state.style.fontSize = Number(btn.dataset.fontsize); $('bodyEditor').style.fontSize = state.style.fontSize + 'px'; $('currentFontSizeBadge').textContent = state.style.fontSize + 'px'; updatePresetButtons(); saveDraft(); renderPreview(); }));
+      document.querySelectorAll('.spacing-preset').forEach(btn => btn.addEventListener('click', () => { state.style.lineSpacing = Number(btn.dataset.linespacing); $('bodyEditor').style.lineHeight = state.style.lineSpacing; updatePresetButtons(); saveDraft(); renderPreview(); }));
+      document.querySelectorAll('.margin-preset').forEach(btn => btn.addEventListener('click', () => { state.style.marginMm = Number(btn.dataset.margin); updatePresetButtons(); saveDraft(); renderPreview(); }));
+      $('alignmentSelect').addEventListener('change', e => { state.style.align = e.target.value; saveDraft(); renderPreview(); });
+      $('numeralStyleSelect').addEventListener('change', e => { state.style.numerals = e.target.value; saveDraft(); renderPreview(); });
+      $('pageFrameToggle').addEventListener('change', e => { state.style.frame = e.target.checked; saveDraft(); renderPreview(); });
+      $('fitOnePageBtn').addEventListener('click', () => { state.style.fitOnePage = !state.style.fitOnePage; updatePresetButtons(); saveDraft(); renderPreview(); });
+
+      syncFormFromState();
+    })();
+  </script>
+</body>
+</html>
