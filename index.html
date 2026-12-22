@@ -190,10 +190,6 @@
           </svg>
         </button>
 
-        <button id="exportWordTopBtn" title="تصدير Word (.doc)" class="h-9 px-2.5 sm:px-3.5 rounded-full border border-navy text-navy dark:text-sky-300 dark:border-sky-400 hover:bg-navy-light dark:hover:bg-slate-800 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
-          <span>Word</span>
-        </button>
-
         <button id="printPdfTopBtn" title="طباعة / PDF" class="h-9 px-3 sm:px-4 rounded-full bg-navy hover:bg-navy-hover text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
           <span>طباعة / PDF</span>
         </button>
@@ -740,10 +736,7 @@
           <button id="fitOnePageBtn" type="button" class="w-full py-2.5 rounded-xl bg-navy-light dark:bg-slate-700 text-navy dark:text-sky-300 font-bold text-sm hover:opacity-90 transition">
             احتواء في صفحة واحدة
           </button>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <button id="exportWordStepBtn" type="button" class="w-full py-3 rounded-full border-2 border-navy text-navy dark:text-sky-300 dark:border-sky-400 font-bold text-sm flex items-center justify-center gap-2 hover:bg-navy-light dark:hover:bg-slate-700 transition">
-              <span>تصدير Word (.doc)</span>
-            </button>
+          <div class="pt-1">
             <button id="printPdfStepBtn" type="button" class="w-full py-3 rounded-full bg-navy hover:bg-navy-hover text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
               <span>طباعة / PDF</span>
             </button>
@@ -766,9 +759,6 @@
       <div id="previewToolbar" class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between flex-wrap gap-2 shadow-sm">
         <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">معاينة ورقة A4 كاملة</span>
         <div class="flex items-center gap-2">
-          <button id="exportWordPreviewBtn" type="button" class="px-3.5 py-2 rounded-full border border-navy text-navy dark:text-sky-300 dark:border-sky-400 text-xs font-bold flex items-center gap-1.5 hover:bg-navy-light dark:hover:bg-slate-700 transition">
-            <span>Word</span>
-          </button>
           <button id="printPdfPreviewBtn" type="button" class="px-4 py-2 rounded-full bg-navy hover:bg-navy-hover text-white text-xs font-bold flex items-center gap-1.5 transition">
             <span>طباعة / PDF</span>
           </button>
@@ -990,7 +980,7 @@
         return out;
       }
 
-      function applyKashidaToLine(text, level, targetWidthPx = 0, fontCss = 'bold 13px Arial, sans-serif') {
+      function applyKashidaToLine(text, level, targetWidthPx = 0, fontCss = 'bold 12.5px Arial, sans-serif') {
         if (!state.kashidaEnabled || !text) return text;
         const lvl = Math.max(1, Math.min(3, Number(level) || 2));
         const maxTatweelPerSlot = lvl === 1 ? 1 : lvl === 2 ? 2 : 3;
@@ -1218,11 +1208,11 @@
 
         const rawAr1 = state.decoratedTitle ? 'جُمْهُورِيَّةُ الْعِرَاقِ' : (state.arLine1 || '');
         const rawLines = [
-          { text: rawAr1, fontCss: `bold ${state.decoratedTitle ? 20 : 17}px ${state.decoratedTitle ? 'Amiri' : 'Arial'}, sans-serif`, isDecorated: !!state.decoratedTitle },
+          { text: rawAr1, fontCss: `bold 12.5px ${state.decoratedTitle ? 'Amiri' : 'Arial'}, sans-serif`, isDecorated: !!state.decoratedTitle },
           { text: state.arLine2 || '', fontCss: 'bold 12.5px Arial, sans-serif' },
-          { text: state.arLine3 || '', fontCss: '11.5px Arial, sans-serif' },
-          { text: state.arLine4 || '', fontCss: 'bold 12px Arial, sans-serif' },
-          { text: state.arLine5 || '', fontCss: '11.5px Arial, sans-serif' }
+          { text: state.arLine3 || '', fontCss: '12.5px Arial, sans-serif' },
+          { text: state.arLine4 || '', fontCss: 'bold 12.5px Arial, sans-serif' },
+          { text: state.arLine5 || '', fontCss: '12.5px Arial, sans-serif' }
         ];
         const widths = rawLines.filter(l => !l.isDecorated && l.text.trim()).map(l => measureTextPx(l.text.trim(), l.fontCss));
         const maxArabicWidth = widths.length ? Math.min(265, Math.max(...widths) * 1.18) : 0;
@@ -1237,32 +1227,27 @@
         const logoSize = Number(state.logoSize) || 90;
         const logoImg = state.logoDataUrl ? `<img src="${state.logoDataUrl}" alt="شعار" style="max-height:${logoSize}px;max-width:${logoSize}px;object-fit:contain;display:inline-block;" />` : '';
 
-        const arBlock = `<div style="line-height:1.55;text-align:center;">
-          ${ar1 ? `<div style="font-family:${arTitleFont};font-size:${state.decoratedTitle ? 20 : 17}px;font-weight:bold;color:${state.arLine1Color};white-space:nowrap;">${ar1}</div>` : ''}
+        const arBlock = `<div style="line-height:1.5;text-align:center;">
+          ${ar1 ? `<div style="font-family:${arTitleFont};font-size:12.5px;font-weight:bold;color:${state.arLine1Color};white-space:nowrap;">${ar1}</div>` : ''}
           ${ar2 ? `<div style="font-size:12.5px;font-weight:bold;color:${state.arLine2Color};white-space:nowrap;">${ar2}</div>` : ''}
-          ${ar3 ? `<div style="font-size:11.5px;color:${state.arLine3Color};white-space:nowrap;">${ar3}</div>` : ''}
-          ${ar4 ? `<div style="font-size:12px;font-weight:bold;color:${state.arLine4Color};white-space:nowrap;">${ar4}</div>` : ''}
-          ${ar5 ? `<div style="font-size:11.5px;color:${state.arLine5Color};white-space:nowrap;">${ar5}</div>` : ''}
+          ${ar3 ? `<div style="font-size:12.5px;color:${state.arLine3Color};white-space:nowrap;">${ar3}</div>` : ''}
+          ${ar4 ? `<div style="font-size:12.5px;font-weight:bold;color:${state.arLine4Color};white-space:nowrap;">${ar4}</div>` : ''}
+          ${ar5 ? `<div style="font-size:12.5px;color:${state.arLine5Color};white-space:nowrap;">${ar5}</div>` : ''}
         </div>`;
 
-        const enBlock = `<div dir="ltr" style="line-height:1.45;text-align:center;font-family:Arial, sans-serif;">
-          ${state.enLine1 ? `<div style="font-size:13.5px;font-weight:bold;color:${state.enLine1Color};white-space:nowrap;">${state.enLine1}</div>` : ''}
-          ${state.enLine2 ? `<div style="font-size:10.5px;font-weight:bold;color:${state.enLine2Color};white-space:nowrap;">${state.enLine2}</div>` : ''}
-          ${state.enLine3 ? `<div style="font-size:10.5px;color:${state.enLine3Color};white-space:nowrap;">${state.enLine3}</div>` : ''}
-          ${state.enLine4 ? `<div style="font-size:10.5px;color:${state.enLine4Color};white-space:nowrap;">${state.enLine4}</div>` : ''}
-          ${state.enLine5 ? `<div style="font-size:10.5px;color:${state.enLine5Color};white-space:nowrap;">${state.enLine5}</div>` : ''}
+        const enBlock = `<div dir="ltr" style="line-height:1.5;text-align:center;font-family:Arial, sans-serif;">
+          ${state.enLine1 ? `<div style="font-size:12.5px;font-weight:bold;color:${state.enLine1Color};white-space:nowrap;">${state.enLine1}</div>` : ''}
+          ${state.enLine2 ? `<div style="font-size:12.5px;font-weight:bold;color:${state.enLine2Color};white-space:nowrap;">${state.enLine2}</div>` : ''}
+          ${state.enLine3 ? `<div style="font-size:12.5px;color:${state.enLine3Color};white-space:nowrap;">${state.enLine3}</div>` : ''}
+          ${state.enLine4 ? `<div style="font-size:12.5px;color:${state.enLine4Color};white-space:nowrap;">${state.enLine4}</div>` : ''}
+          ${state.enLine5 ? `<div style="font-size:12.5px;color:${state.enLine5Color};white-space:nowrap;">${state.enLine5}</div>` : ''}
         </div>`;
 
         const dividerCss = state.headerDivider !== false ? 'border-bottom:1.5px solid #1e293b;padding-bottom:8px;' : 'padding-bottom:4px;';
         const pos = state.logoPosition || 'left';
-        let headerTableHtml = '';
-        if (pos === 'center') {
-          const topLogoRow = logoImg ? `<div style="text-align:center;margin-bottom:6px;">${logoImg}</div>` : '';
-          headerTableHtml = `<div style="${dividerCss}margin-bottom:10px;">${topLogoRow}<table style="width:100%;border-collapse:collapse;"><tr><td style="width:50%;text-align:center;vertical-align:middle;">${arBlock}</td><td style="width:50%;text-align:center;vertical-align:middle;">${enBlock}</td></tr></table></div>`;
-        } else {
-          const cols = pos === 'right' ? [logoImg, arBlock, enBlock] : [arBlock, enBlock, logoImg];
-          headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:20%;text-align:center;vertical-align:middle;">${cols[0]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[1]}</td><td style="width:40%;text-align:center;vertical-align:middle;">${cols[2]}</td></tr></table>`;
-        }
+        const cols = pos === 'right' ? [logoImg, arBlock, enBlock] : pos === 'center' ? [arBlock, logoImg, enBlock] : [arBlock, enBlock, logoImg];
+        const colWidths = pos === 'center' ? ['40%', '20%', '40%'] : ['20%', '40%', '40%'];
+        const headerTableHtml = `<table style="width:100%;${dividerCss}margin-bottom:10px;border-collapse:collapse;"><tr><td style="width:${colWidths[0]};text-align:center;vertical-align:middle;">${cols[0]}</td><td style="width:${colWidths[1]};text-align:center;vertical-align:middle;">${cols[1]}</td><td style="width:${colWidths[2]};text-align:center;vertical-align:middle;">${cols[2]}</td></tr></table>`;
 
         const flags = [state.confidentiality, state.urgency].filter(Boolean);
         const flagHtml = flags.length ? `<div style="text-align:center;font-weight:bold;color:#991b1b;font-size:13px;margin-bottom:6px;">( ${flags.join(' - ')} )</div>` : '';
@@ -1295,15 +1280,13 @@
 
         const recipientText = formatDigits(state.recipient || '').replace(/\n/g, '<br/>');
         const subjectText = formatDigits(state.subject || '');
-        const recipientSubjectBlock = pos === 'center'
-          ? `<table style="width:100%;margin:10px 0 18px 0;border-collapse:collapse;"><tr><td style="width:50%;text-align:center;vertical-align:top;font-size:${size + 1}px;font-weight:bold;">إلى / ${recipientText}</td><td style="width:50%;text-align:center;vertical-align:top;font-size:${size + 1}px;font-weight:bold;"><span style="text-decoration:underline;">الموضوع / ${subjectText}</span></td></tr></table>`
-          : `<div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin-bottom:10px;">إلى / ${recipientText}</div><div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin:10px 0 18px 0;"><span style="text-decoration:underline;">الموضوع / ${subjectText}</span></div>`;
 
         return `
           <div style="font-family:${font};color:#000;direction:rtl;text-align:right;flex:1;">
             ${flagHtml}${headerTableHtml}${centerIntroHtml}
             <table style="width:100%;margin-bottom:16px;font-size:13px;border-collapse:collapse;"><tr><td style="text-align:right;vertical-align:top;line-height:1.7;"><div><strong>العدد:</strong> ${num}</div><div><strong>التاريخ:</strong> ${dt}</div>${fileCodeHtml}</td>${refDateHtml}</tr></table>
-            ${recipientSubjectBlock}
+            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin-bottom:6px;">إلى / ${recipientText}</div>
+            <div style="text-align:center;font-size:${size + 1}px;font-weight:bold;margin:0 0 18px 0;"><span style="text-decoration:underline;">م / ${subjectText}</span></div>
             <div style="font-family:${font};font-size:${size}px;line-height:${lh};text-align:${align};margin-bottom:16px;">${formatDigits(state.bodyHtml || '')}</div>
             ${tablesHtml}
             <div style="text-align:center;font-size:${size}px;margin-top:24px;font-weight:bold;">${state.closing || ''}</div>
@@ -1334,19 +1317,6 @@
         const printDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>${state.subject || 'كتاب رسمي'}</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet" /><style>@page{size:A4;margin:0;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{margin:0;padding:0;background:#fff;font-family:${state.style.fontFamily};direction:rtl;color:#000;}.page{width:210mm;min-height:297mm;padding:${hasFrame?'7mm':'0'};margin:0 auto;}.inner{width:100%;min-height:${hasFrame?'calc(297mm - 14mm)':'297mm'};padding:${marginMm}mm;display:flex;flex-direction:column;justify-content:space-between;${hasFrame?'border:2px solid #1e293b;outline:1px solid #1e293b;outline-offset:-4px;':''}}</style></head><body><div class="page"><div class="inner">${letterHtml}</div></div></body></html>`;
         const win = window.open('', '_blank');
         if (win) { win.document.write(printDoc); win.document.close(); setTimeout(() => { win.focus(); win.print(); }, 350); }
-      }
-
-      function exportToWord() {
-        const frameCss = state.style.frame ? 'border:2px solid #1e293b;padding:12mm;' : `padding:${state.style.marginMm}mm;`;
-        const htmlContent = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" dir="rtl" lang="ar"><head><meta charset="utf-8" /><style>@page{size:A4;margin:10mm;}body{font-family:${state.style.fontFamily};direction:rtl;text-align:right;color:#000;}.wf{${frameCss}}</style></head><body><div class="wf">${buildLetterInnerHtml()}</div></body></html>`;
-        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${(state.subject || 'كتاب_رسمي').replace(/[\\/:*?"<>|]/g, '_')}.doc`;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('تم تصدير ملف Word (.doc) بنجاح');
       }
 
       function switchTab(tabName) {
@@ -1390,7 +1360,6 @@
       $('darkModeBtn').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
       $('newLetterBtn').addEventListener('click', () => { state = createFreshState(); saveDraft(); syncFormFromState(); switchTab('editor'); switchStep(1); showToast('تم إنشاء كتاب جديد'); });
 
-      ['exportWordTopBtn','exportWordStepBtn','exportWordPreviewBtn'].forEach(id => $(id).addEventListener('click', exportToWord));
       ['printPdfTopBtn','printPdfStepBtn','printPdfPreviewBtn'].forEach(id => $(id).addEventListener('click', triggerPrint));
       $('goToPreviewBtn').addEventListener('click', () => switchTab('preview'));
 
