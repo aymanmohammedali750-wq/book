@@ -164,7 +164,15 @@
     .user-text-box { position:absolute; min-width:48px; min-height:28px; width:36%; height:14%; max-width:100%; max-height:100%; padding:3px 5px; border:1px solid transparent; background:transparent; color:#111; overflow:auto; pointer-events:auto; cursor:text; direction:rtl; unicode-bidi:plaintext; text-align:right; font-family:'Cairo','Tahoma','Arial',sans-serif; line-height:1.6; white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; outline:none; box-sizing:border-box; touch-action:pan-y; }
     .user-text-box.selected { border:1px dashed #2563eb; background:rgba(255,255,255,.12); }
     .user-text-box.dragging { cursor:grabbing; }
-    #overlayPrintRoot { display:none; }
+    #overlayPrintRoot, #letterPrintRoot { display:none; }
+    @media print {
+      body.letter-print-mode, body.overlay-print-mode { min-height:0 !important; }
+      body.letter-print-mode { padding:0 !important; }
+      body.letter-print-mode > *:not(#letterPrintRoot) { display:none !important; }
+      body.letter-print-mode #letterPrintRoot { display:block !important; width:210mm; margin:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      body.letter-print-mode #letterPrintRoot .a4-sheet { min-height:296.5mm !important; }
+      body.letter-print-mode #letterPrintRoot .a4-inner-box { flex:1; min-height:0; }
+    }
     @media print {
       @page { size:A4; margin:0; }
       body.overlay-print-mode { background:#fff !important; margin:0 !important; padding:0 !important; }
@@ -1411,13 +1419,23 @@ function triggerPrint() {
 }
 
 function fallbackBrowserPrint(letterHtml, subjectTitle) {
-  const printDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>${subjectTitle}</title></head><body>${letterHtml}</body></html>`;
-  const win = window.open('', '_blank');
-  if (win) {
-    win.document.write(printDoc);
-    win.document.close();
-    setTimeout(() => { win.focus(); win.print(); }, 350);
-  }
+  let root = $('letterPrintRoot');
+  if (root) root.remove();
+  root = document.createElement('div');
+  root.id = 'letterPrintRoot';
+  const sheet = document.createElement('div');
+  sheet.className = 'a4-sheet' + (state.style.frame ? ' has-frame' : '') + (state.style.fitOnePage ? ' fit-one-page-mode' : '');
+  sheet.dir = 'rtl';
+  sheet.style.fontFamily = state.style.fontFamily;
+  sheet.innerHTML = `<div class="a4-inner-box" style="padding:${state.style.marginMm || 14}mm;">${letterHtml}</div>`;
+  root.appendChild(sheet);
+  document.body.appendChild(root);
+  document.body.classList.remove('overlay-print-mode');
+  document.body.classList.add('letter-print-mode');
+  const oldTitle = document.title;
+  document.title = subjectTitle;
+  window.addEventListener('afterprint', () => { document.title = oldTitle; }, { once: true });
+  setTimeout(() => window.print(), 350);
 }
 
       function switchTab(tabName) {
@@ -1590,7 +1608,39 @@ function fallbackBrowserPrint(letterHtml, subjectTitle) {
  });
  add.addEventListener('click',addBox);
  del.addEventListener('click',()=>{if(selected){const el=selected;selectBox(null);el.remove();}});
- $('overlayFontSize').addEventListener('input',e=>{if(selected)selected.style.fontSize=Math.max(6,Math.min(72,Number(e.target.value)||16))+'px';});
+ let savedRange=null;
+ const clampSize=v=>Math.max(6,Math.min(72,Number(v)||16));
+ document.addEventListener('selectionchange',()=>{
+  const sel=window.getSelection();if(!sel.rangeCount)return;
+  const r=sel.getRangeAt(0),node=r.commonAncestorContainer,el=node.nodeType===1?node:node.parentElement;
+  if(!el||!el.closest('#templatePages .user-text-box'))return;
+  savedRange=r.collapsed?null:r.cloneRange();
+  if(savedRange){const first=r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement;$('overlayFontSize').value=Math.round(parseFloat(getComputedStyle(first).fontSize));}
+ });
+ const hasWordSelection=()=>!!(selected&&savedRange&&!savedRange.collapsed&&selected.contains(savedRange.commonAncestorContainer));
+ function sizeSelection(px){
+  const range=savedRange,walker=document.createTreeWalker(selected,NodeFilter.SHOW_TEXT),nodes=[];
+  let n;while((n=walker.nextNode()))if(range.intersectsNode(n))nodes.push(n);
+  const parts=[];
+  nodes.forEach(node=>{
+   const start=node===range.startContainer?range.startOffset:0,end=node===range.endContainer?range.endOffset:node.length;
+   if(end<=start)return;
+   if(end<node.length)node.splitText(end);
+   parts.push(start>0?node.splitText(start):node);
+  });
+  if(!parts.length)return;
+  parts.forEach(node=>{
+   let span=node.parentElement;
+   if(!(span.hasAttribute('data-size')&&span.childNodes.length===1)){
+    span=document.createElement('span');span.setAttribute('data-size','');node.parentNode.insertBefore(span,node);span.appendChild(node);
+   }
+   span.style.fontSize=(px/parseFloat(getComputedStyle(span.parentElement).fontSize))+'em';
+  });
+  const r=document.createRange();r.setStart(parts[0],0);r.setEnd(parts[parts.length-1],parts[parts.length-1].length);
+  savedRange=r;const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+ }
+ $('overlayFontSize').addEventListener('input',e=>{if(selected&&!hasWordSelection())selected.style.fontSize=clampSize(e.target.value)+'px';});
+ $('overlayFontSize').addEventListener('change',e=>{if(hasWordSelection())sizeSelection(clampSize(e.target.value));});
  $('overlayAlign').addEventListener('change',e=>{if(selected)selected.style.textAlign=e.target.value;});
  $('overlayBoldBtn').addEventListener('click',()=>{if(selected){selected.style.fontWeight=selected.style.fontWeight==='bold'?'normal':'bold';$('overlayBoldBtn').classList.toggle('bg-sky-100',selected.style.fontWeight==='bold');}});
  pages.addEventListener('click',e=>{if(suppressClick){suppressClick=false;return;}const box=e.target.closest('.user-text-box');if(box)selectBox(box);else selectBox(null);});
@@ -1609,6 +1659,7 @@ function fallbackBrowserPrint(letterHtml, subjectTitle) {
  print.addEventListener('click',()=>{
   if(!pageCount)return;
   selectBox(null);
+  document.body.classList.remove('letter-print-mode');
   if(printRoot)printRoot.remove();
   printRoot=document.createElement('div');printRoot.id='overlayPrintRoot';
   pages.querySelectorAll('.overlay-page').forEach(original=>{
@@ -1617,7 +1668,7 @@ function fallbackBrowserPrint(letterHtml, subjectTitle) {
    const originalW=original.clientWidth||parseFloat(original.style.width)||1;
    const originalH=original.clientHeight||parseFloat(original.style.height)||1;
    const clone=document.createElement('div');clone.className='overlay-page';
-   clone.style.width='210mm';clone.style.height=(210*originalH/originalW)+'mm';clone.style.maxWidth='210mm';
+   clone.style.width='210mm';const pageH=210*originalH/originalW;clone.style.height=(pageH>296.8&&pageH<298.5?296.8:pageH)+'mm';clone.style.maxWidth='210mm';
    const sourceCanvas=original.querySelector('canvas');
    if(sourceCanvas){
     const canvas=document.createElement('canvas');canvas.width=sourceCanvas.width;canvas.height=sourceCanvas.height;
@@ -1629,7 +1680,7 @@ function fallbackBrowserPrint(letterHtml, subjectTitle) {
    const layer=document.createElement('div');layer.className='overlay-layer';clone.appendChild(layer);
    original.querySelectorAll('.user-text-box').forEach(old=>{
     if(!(old.innerText||old.textContent||'').trim())return;
-    const box=document.createElement('div');box.className='user-text-box';box.setAttribute('dir','rtl');box.setAttribute('lang','ar');box.textContent=old.innerText||old.textContent;
+    const box=document.createElement('div');box.className='user-text-box';box.setAttribute('dir','rtl');box.setAttribute('lang','ar');box.innerHTML=old.innerHTML;
     box.style.left=(old.offsetLeft/originalW*100)+'%';box.style.top=(old.offsetTop/originalH*100)+'%';box.style.right='auto';
     box.style.width=(old.offsetWidth/originalW*100)+'%';box.style.height=(old.offsetHeight/originalH*100)+'%';
     box.style.fontSize=((parseFloat(old.style.fontSize)||16)*(793.7/originalW))+'px';box.style.fontFamily=old.style.fontFamily||"'Cairo','Tahoma','Arial',sans-serif";box.style.direction='rtl';box.style.unicodeBidi='plaintext';
